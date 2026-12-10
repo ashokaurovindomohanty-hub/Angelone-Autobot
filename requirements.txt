@@ -1,3 +1,5 @@
 SmartApi-Python
 pyotp
-flask
+logzero
+requests
+websocket-client
