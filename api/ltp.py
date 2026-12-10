@@ -1,14 +1,12 @@
-import os, pyotp
+import os, pyotp, json
 from SmartApi import SmartConnect
 from http.server import BaseHTTPRequestHandler
-import json
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             obj = SmartConnect(api_key=os.getenv("API_KEY"))
             totp = pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
             obj.generateSession(os.getenv("CLIENT_ID"), os.getenv("PIN"), totp)
-            # example LTP fetch for RELIANCE
             data = obj.ltpData("NSE", "RELIANCE-EQ", "2885")
             ltp = data['data']['ltp']
             self.send_response(200)

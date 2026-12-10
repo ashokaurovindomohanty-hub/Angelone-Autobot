@@ -18,7 +18,7 @@ input{padding:10px;border-radius:10px;border:none;width:110px;text-align:center;
 let on=false;
 function toggle(){on=!on;let b=document.getElementById('t');b.textContent=on?'AUTO TRADE: ON':'AUTO TRADE: OFF';b.className=on?'on':'off'}
 function trade(s){fetch('/api/order?side='+s+'&price='+(s=='BUY'?buy.value:sell.value)).then(r=>r.json()).then(d=>alert(JSON.stringify(d)))}
-async function refresh(){try{let r=await fetch('/api');let j=await r.json();if(j.ltp) document.getElementById('ltp').textContent='₹ '+j.ltp}catch(e){}}
+async function refresh(){try{let r=await fetch('/api/ltp');let j=await r.json();if(j.ltp) document.getElementById('ltp').textContent='₹ '+j.ltp}catch(e){}}
 setInterval(refresh,3000);refresh();
 </script>
 </body></html>
