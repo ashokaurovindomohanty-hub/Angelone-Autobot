@@ -2,10 +2,9 @@ from http.server import BaseHTTPRequestHandler
 import json,os,traceback
 import os as _os
 _orig=_os.makedirs
-def _mk(*a,**k):
- try: return _orig(*a,**k)
- except: return None
-_os.makedirs=_mk
+_os.makedirs=lambda *a,**k: None
+import logzero
+logzero.logfile=lambda *a,**k: None
 class handler(BaseHTTPRequestHandler):
  def do_GET(self):
   try:
