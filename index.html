@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{background:#070b1a;color:#fff;font-family:system-ui;text-align:center;padding:15px}
+h1{text-shadow:0 0 15px #a855f7}
+.card{background:linear-gradient(135deg,#6a11cb,#2575fc);border-radius:20px;padding:18px;margin:12px;box-shadow:0 0 25px #6a11cb88}
+.price{font-size:32px;color:#00ffcc;text-shadow:0 0 12px #00ffcc;font-weight:bold}
+button{padding:12px 22px;border-radius:30px;border:none;font-weight:bold;margin:6px}
+.on{background:#00ff88;box-shadow:0 0 15px #00ff88}
+.off{background:#ff3b5c;box-shadow:0 0 15px #ff3b5c}
+input{padding:10px;border-radius:10px;border:none;width:110px;text-align:center;margin:5px}
+</style></head><body>
+<h1>✨ ANGELONE-AUTOBOT ✨</h1>
+<div class="card"><div>NET PRICE</div><div class="price" id="ltp">₹ --</div><div id="pnl">P&L: ₹ 0</div></div>
+<div class="card">BUY <input id="buy" value="2500"> SELL <input id="sell" value="2550"><br><br><button id="t" class="off" onclick="toggle()">AUTO TRADE: OFF</button></div>
+<div class="card"><button style="background:#fff;color:#6a11cb" onclick="trade('BUY')">BUY NOW</button><button style="background:#fff;color:#2575fc" onclick="trade('SELL')">SELL NOW</button></div>
+<script>
+let on=false;
+function toggle(){on=!on;let b=document.getElementById('t');b.textContent=on?'AUTO TRADE: ON':'AUTO TRADE: OFF';b.className=on?'on':'off'}
+function trade(s){alert(s+' @ '+(s=='BUY'?buy.value:sell.value))}
+</script>
+</body></html>
