@@ -1,11 +1,13 @@
+import os, pyotp
 from SmartApi import SmartConnect
-import pyotp
-API_KEY="YOUR_API_KEY"
-CLIENT_ID="YOUR_CLIENT_ID"
-PIN="YOUR_PIN"
-TOTP_SECRET="YOUR_TOTP_SECRET"
-obj=SmartConnect(api_key=API_KEY)
-totp=pyotp.TOTP(TOTP_SECRET).now()
-data=obj.generateSession(CLIENT_ID, PIN, totp)
-print(data)
-# placeOrder logic uses BUY_PRICE/SELL_PRICE from dashboard
+def connect():
+    obj = SmartConnect(api_key=os.getenv("API_KEY"))
+    totp = pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
+    data = obj.generateSession(os.getenv("CLIENT_ID"), os.getenv("PIN"), totp)
+    return obj, data
+def place_order(obj, symbol="RELIANCE-EQ", token="2885", side="BUY", price=2500, qty=1):
+    return obj.placeOrder({
+        "variety":"NORMAL","tradingsymbol":symbol,"symboltoken":token,
+        "transactiontype":side,"exchange":"NSE","ordertype":"LIMIT",
+        "producttype":"INTRADAY","duration":"DAY","price":price,"quantity":qty
+    })
