@@ -22,3 +22,11 @@ async function refresh(){try{let r=await fetch('/api');let j=await r.json();if(j
 setInterval(refresh,3000);refresh();
 </script>
 </body></html>
+<script>
+async function upd(){
+ try{let r=await fetch('/api/debug?v='+Date.now());let j=await r.json();
+ document.getElementById('ltp').innerText='₹ '+(j.ltp||'--');
+ }catch(e){}
+}
+upd();setInterval(upd,3000);
+</script>
