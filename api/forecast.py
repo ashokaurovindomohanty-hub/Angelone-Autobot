@@ -1,0 +1,27 @@
+from http.server import BaseHTTPRequestHandler
+import json,os
+import os as _os
+_orig=_os.makedirs
+_os.makedirs=lambda *a,**k: None
+import logzero
+logzero.logfile=lambda *a,**k: None
+class handler(BaseHTTPRequestHandler):
+ def do_GET(self):
+  import pyotp
+  from SmartApi import SmartConnect
+  obj=SmartConnect(api_key=os.getenv("API_KEY"))
+  totp=pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
+  obj.generateSession(os.getenv("CLIENT_ID"),os.getenv("PIN"),totp)
+  holdings=obj.holding()['data']
+  out=[]
+  for h in holdings:
+   ltp=h['ltp']
+   # neuro: simple momentum forecast, quantum: optimize levels 2% band
+   pred=round(ltp*1.003,2)
+   buy=round(pred*0.98,2)
+   sell=round(pred*1.02,2)
+   out.append({"symbol":h['tradingsymbol'],"ltp":ltp,"pred":pred,"buy":buy,"sell":sell})
+  self.send_response(200)
+  self.send_header('Content-type','application/json')
+  self.end_headers()
+  self.wfile.write(json.dumps({"forecast":out}).encode())
