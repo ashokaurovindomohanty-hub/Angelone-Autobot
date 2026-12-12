@@ -12,9 +12,13 @@
 </div>
 <div id="panel" style="margin-top:25px;width:340px;min-height:70px;border:1px solid #38bdf8;background:#0008;padding:12px;text-align:center">Select a module to activate</div>
 </div>
-<script>
-function openMod(m){
- let t={qubit:"QUBIT CORE → Superposition active. Entangling states...",synapse:"SYNAPSE → Neuro firing 10k/sec. Learning...",loop:"TIME LOOP → Chrono field stable. Warp ready...",vault:"VAULT → Memories encrypted. Quantum stored."}
+<script type="module">
+import {qubit} from './core/qubit.js'
+import {synapse} from './neuro/synapse.js'
+import {loop} from './time/loop.js'
+import {vault} from './memory/vault.js'
+window.openMod = (m)=>{
+ let t={qubit:qubit(),synapse:synapse(),loop:loop(),vault:vault()}
  document.getElementById('status').innerText=m.toUpperCase()+" ONLINE"
  document.getElementById('panel').innerText=t[m]
  document.getElementById('panel').style.boxShadow="0 0 20px #38bdf8"
