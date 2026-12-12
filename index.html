@@ -3,11 +3,11 @@
 <div class="card"><div>NET PRICE</div><div class="price" id="ltp">₹ --</div><div id="pnl">P&L: ₹ 0</div></div>
 <div class="card">BUY <input id="buy" value="2500"> SELL <input id="sell" value="2550"><br><br><button id="t" class="off" onclick="toggle()">AUTO TRADE: OFF</button></div>
 <div class="card"><button style="background:#fff;color:#6a11cb" onclick="trade('BUY')">BUY NOW</button><button style="background:#fff;color:#2575fc" onclick="trade('SELL')">SELL NOW</button></div>
-<div class="card" id="holdings">Loading holdings...</div>
+<div class="card" id="holdings">Loading holdings...</div><div class="card" id="forecast">Loading forecast...</div>
 <script>
 let on=false;function toggle(){on=!on;let b=document.getElementById('t');b.textContent=on?'AUTO TRADE: ON':'AUTO TRADE: OFF';b.className=on?'on':'off'}
 function trade(s){fetch('/api/order?side='+s+'&price='+(s=='BUY'?buy.value:sell.value)).then(r=>r.json()).then(d=>alert(JSON.stringify(d)))}
 async function refresh(){try{let r=await fetch('/api/debug');let j=await r.json();if(j.ltp) document.getElementById('ltp').textContent='₹ '+j.ltp}catch(e){}}
 async function holdings(){try{let r=await fetch('/api/holdings');let j=await r.json();let h=j.data||[];let html='<b>LIVE HOLDINGS</b><br>';let total=0;h.forEach(s=>{total+=s.profitandloss;html+=`<div class=hold>${s.tradingsymbol}: ${s.quantity} @ ₹${s.averageprice} → LTP ₹${s.ltp} | P&L <span style="color:${s.profitandloss>=0?'#00ff88':'#ff5c5c'}">₹${s.profitandloss} (${s.pnlpercentage}%)</span></div>`});html+=`<b>Total P&L: ₹${total}</b>`;document.getElementById('holdings').innerHTML=html;document.getElementById('pnl').textContent='P&L: ₹ '+total}catch(e){document.getElementById('holdings').textContent='Holdings error'}}
-setInterval(refresh,3000);setInterval(holdings,5000);refresh();holdings();
+async function forecast(){try{let r=await fetch("/api/forecast");let j=await r.json();let h=j.forecast||[];let html="<b>NEURO FORECAST • QUANTUM LEVELS</b><br>";h.forEach(f=>{html+=`<div class=hold>${f.symbol}: LTP ₹${f.ltp} → Pred ₹${f.pred} | Buy ₹${f.buy} | Sell ₹${f.sell}</div>`});document.getElementById("forecast").innerHTML=html}catch(e){}} setInterval(refresh,3000);setInterval(holdings,5000);setInterval(forecast,5000);refresh();holdings();forecast();
 </script></body></html>
