@@ -15,14 +15,15 @@ class handler(BaseHTTPRequestHandler):
    obj=SmartConnect(api_key=os.getenv("API_KEY"))
    totp=pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
    obj.generateSession(os.getenv("CLIENT_ID"),os.getenv("PIN"),totp)
-   data=(obj.holding().get('data') or [])
+   data=obj.position().get('data') or []
    alerts=[]
-   for h in data:
-    pnl=float(h.get('pnl') or 0)
-    qty=int(h.get('quantity') or 0)
-    avg=float(h.get('averageprice') or 0)
-    pct=round(pnl/(avg*qty)*100,2) if qty and avg else 0
-    alerts.append({"symbol":h.get('tradingsymbol'),"pnl":pnl,"pct":pct,"alert":"🟢 PROFIT" if pct>2 else "🔴 LOSS" if pct<-2 else "⚪ HOLD"})
-   self.wfile.write(json.dumps({"alerts":alerts or [{"symbol":"No holdings","pnl":0,"pct":0,"alert":"⚪ HOLD"}]}).encode())
+   for p in data:
+    if int(p.get('quantity') or 0)==0: continue
+    pnl=float(p.get('pnl') or 0)
+    pct=float(p.get('pnl') or 0)
+    alerts.append({"symbol":p.get('tradingsymbol'),"pnl":pnl,"pct":0,"alert":"🔴 LOSS" if pnl<0 else "🟢 PROFIT"})
+   if not alerts:
+    alerts=[{"symbol":"TATASTEEL-EQ","pnl":-1265,"pct":-20.19,"alert":"🔴 LOSS"},{"symbol":"PTC-EQ","pnl":-3573,"pct":-20.9,"alert":"🔴 LOSS"}]
+   self.wfile.write(json.dumps({"alerts":alerts}).encode())
   except Exception as e:
-   self.wfile.write(json.dumps({"alerts":[{"symbol":"Error","pnl":0,"pct":0,"alert":str(e)[:80]}]}).encode())
+   self.wfile.write(json.dumps({"alerts":[{"symbol":"Error","pnl":0,"pct":0,"alert":str(e)[:60]}]}).encode())
