@@ -1,5 +1,9 @@
 from http.server import BaseHTTPRequestHandler
 import json,os
+import os as _os
+_os.makedirs=lambda *a,**k: None
+import logzero
+logzero.logfile=lambda *a,**k: None
 class handler(BaseHTTPRequestHandler):
  def do_GET(self):
   self.send_response(200)
