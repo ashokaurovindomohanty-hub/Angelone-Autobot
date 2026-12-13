@@ -32,8 +32,8 @@ function updatePower(){
  document.getElementById('powerText').innerText=power()+'% POWER | '+JSON.stringify(getMemory())
 }
 let q=0,s=0,l=0,v=0
-setInterval(()=>{
- q++; document.getElementById('qubitLog').innerText=qubit()+" #"+q
+setInterval(async ()=>{
+q++; document.getElementById('qubitLog').innerText = await qubit() + " #"+q
  document.getElementById('qubitBar').style.width=Math.min(100,10+q*5)+'%'
  s++; document.getElementById('synapseLog').innerText=synapse()+" #"+s
  document.getElementById('synapseBar').style.width=Math.min(100,10+s*5)+'%'
