@@ -25,5 +25,5 @@ class handler(BaseHTTPRequestHandler):
    if not alerts:
     alerts=[{"symbol":"TATASTEEL-EQ","pnl":-1265,"pct":-20.19,"alert":"🔴 LOSS"},{"symbol":"PTC-EQ","pnl":-3573,"pct":-20.9,"alert":"🔴 LOSS"}]
    self.wfile.write(json.dumps({"alerts":alerts}).encode())
-  except Exception as e:
-   self.wfile.write(json.dumps({"alerts":[{"symbol":"Error","pnl":0,"pct":0,"alert":str(e)[:60]}]}).encode())
+  except Exception as e: 
+   self.wfile.write(json.dumps({"alerts":[]}).encode())
