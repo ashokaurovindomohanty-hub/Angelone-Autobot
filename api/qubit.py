@@ -12,7 +12,11 @@ class handler(BaseHTTPRequestHandler):
    out=[]
    for p in data:
     if int(p.get('quantity') or 0)==0: continue
-    out.append(f"{p.get('tradingsymbol')}: ₹{p.get('ltp')}")
+    out.append(f"{p.get('tradingsymbol')} ₹{p.get('ltp')} ({p.get('pnl')} P&L)")
+   try:
+    r=obj.ltpData('NSE','RELIANCE-EQ','RELIANCE-EQ')
+    out.append(f"RELIANCE ₹{r['data']['ltp']}")
+   except: pass
    if not out: out=["No holdings"]
    self.send_response(200); self.send_header('Content-type','application/json'); self.end_headers()
    self.wfile.write(json.dumps({"qubit":" | ".join(out)}).encode())
