@@ -14,7 +14,10 @@
 <div style="height:6px;background:#000;border:1px solid #38bdf8"><div id="loopBar" style="height:100%;width:10%;background:#a78bfa"></div></div>
 <div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>🔐 VAULT HALL</h3><small>/memory/vault</small>
 <div id="vaultLog" style="margin-top:8px;font-size:12px;opacity:.9">Vault: stored 0</div>
-<div style="height:6px;background:#000;border:1px solid #38bdf8"><div id="vaultBar" style="height:100%;width:10%;background:#f472b6"></div></div>
+<div style="height:6px;background:#000;border:1px solid #38bdf8"><div id="vaultBar" style="height:100%;width:10%;background:#f472b6"></div>
+<button onclick="saveIdea()" style="margin-top:8px;background:#f472b6;border:none;padding:5px 10px;color:#000;cursor:pointer">💾 SAVE IDEA</button>
+<div id="vaultList" style="font-size:11px;margin-top:6px;text-align:left"></div>
+</div>
 </div>
 <div style="margin:20px auto;width:220px;height:220px;border:2px solid #38bdf8;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 40px #38bdf8">⚛️<br><b>CORE</b><br><small id="status">HALL ONLINE</small></div>
 <div style="width:400px;height:10px;border:1px solid #38bdf8;margin:10px auto"><div id="powerBar" style="height:100%;background:#38bdf8;width:30%"></div></div>
@@ -44,5 +47,17 @@ q++; document.getElementById('qubitLog').innerText = await qubit() + " #"+q
 },2000)
 updatePower()
 window.openMod=(m)=>{learn(m); updatePower()}
+let saved = JSON.parse(localStorage.getItem('vaultIdeas')||'[]')
+function renderVault(){
+ document.getElementById('vaultList').innerHTML = saved.map(s=>"• "+s).join("<br>")
+ document.getElementById('vaultLog').innerText = "Vault: stored "+saved.length
+}
+window.saveIdea = ()=>{
+ let idea = document.getElementById('synapseLog').innerText
+ saved.push(idea)
+ localStorage.setItem('vaultIdeas', JSON.stringify(saved))
+ renderVault()
+}
+renderVault()
 </script>
 </body></html>
