@@ -1,38 +1,19 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quantum Neuro Machine</title></head>
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Quantum Command Hall</title></head>
 <body style="margin:0;background:#020617;color:#7dd3fc;font-family:monospace">
-<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at center,#0a1a3a,#000)">
-<h2 style="letter-spacing:6px;text-shadow:0 0 20px #38bdf8">QUANTUM NEURO MACHINE</h2>
-<div style="position:relative;width:340px;height:340px;border:2px solid #38bdf8;border-radius:50%;box-shadow:0 0 50px #38bdf8;display:grid;place-items:center">
-<div style="position:absolute;width:92%;height:92%;border:1px dashed #38bdf8;border-radius:50%;animation:spin 10s linear infinite"></div>
-<div style="text-align:center;z-index:2">⚛️<br><b id="coreText">QUANTUM CORE</b><br><small id="status">TAP A MODULE</small></div>
-<button onclick="openMod('qubit')" style="position:absolute;top:-14px;background:#020617;border:1px solid #38bdf8;color:#7dd3fc;padding:4px 8px;cursor:pointer">/core/qubit</button>
-<button onclick="openMod('synapse')" style="position:absolute;bottom:-14px;background:#020617;border:1px solid #38bdf8;color:#7dd3fc;padding:4px 8px;cursor:pointer">/neuro/synapse</button>
-<button onclick="openMod('loop')" style="position:absolute;left:-35px;background:#020617;border:1px solid #38bdf8;color:#7dd3fc;padding:4px 8px;cursor:pointer">/time/loop</button>
-<button onclick="openMod('vault')" style="position:absolute;right:-35px;background:#020617;border:1px solid #38bdf8;color:#7dd3fc;padding:4px 8px;cursor:pointer">/memory/vault</button>
+<div style="padding:20px;text-align:center">
+<h2 style="letter-spacing:6px;text-shadow:0 0 20px #38bdf8">QUANTUM COMMAND HALL</h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;max-width:800px;margin:20px auto">
+<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>⚛️ QUBIT TOWER</h3><small>/core/qubit</small><div id="qubitLog">idle</div></div>
+<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>🧠 SYNAPSE DOME</h3><small>/neuro/synapse</small><div id="synapseLog">idle</div></div>
+<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>⏳ TIME CORRIDOR</h3><small>/time/loop</small><div id="loopLog">idle</div></div>
+<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>🔐 VAULT HALL</h3><small>/memory/vault</small><div id="vaultLog">idle</div></div>
 </div>
-<div id="panel" style="margin-top:25px;width:340px;min-height:70px;border:1px solid #38bdf8;background:#0008;padding:12px;text-align:center">Select a module to activate</div>
-<div style="width:340px;height:10px;border:1px solid #38bdf8;margin-top:10px"><div id="powerBar" style="height:100%;background:#38bdf8;width:10%;box-shadow:0 0 10px #38bdf8"></div></div>
-<small id="powerText" style="opacity:.7"></small>
+<div style="margin:20px auto;width:220px;height:220px;border:2px solid #38bdf8;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 40px #38bdf8">⚛️<br><b>CORE</b><br><small id="status">HALL ONLINE</small></div>
+<div style="width:400px;height:10px;border:1px solid #38bdf8;margin:10px auto"><div id="powerBar" style="height:100%;background:#38bdf8;width:30%"></div></div>
+<small id="powerText"></small>
 </div>
 <script type="module">
-import {qubit} from './core/qubit.js'
-import {synapse} from './neuro/synapse.js'
-import {loop} from './time/loop.js'
-import {vault} from './memory/vault.js'
-import {learn, getMemory, power} from './core/brain.js'
-
-function renderPower(){
- document.getElementById('powerBar').style.width = power()+'%'
- document.getElementById('powerText').innerText = power()+'% POWER | Learned: '+JSON.stringify(getMemory())
-}
-window.openMod = (m)=>{
- let t={qubit:qubit(),synapse:synapse(),loop:loop(),vault:vault()}
- learn(m)
- document.getElementById('status').innerText=m.toUpperCase()+" ONLINE"
- document.getElementById('panel').innerText=t[m]
- renderPower()
-}
-renderPower()
+import {learn,getMemory,power} from './core/brain.js'
+document.getElementById('powerText').innerText=power()+'% POWER'
 </script>
-<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
 </body></html>
