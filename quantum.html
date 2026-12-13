@@ -3,10 +3,18 @@
 <div style="padding:20px;text-align:center">
 <h2 style="letter-spacing:6px;text-shadow:0 0 20px #38bdf8">QUANTUM COMMAND HALL</h2>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;max-width:800px;margin:20px auto">
-<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>⚛️ QUBIT TOWER</h3><small>/core/qubit</small><div id="qubitLog">idle</div></div>
-<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>🧠 SYNAPSE DOME</h3><small>/neuro/synapse</small><div id="synapseLog">idle</div></div>
-<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>⏳ TIME CORRIDOR</h3><small>/time/loop</small><div id="loopLog">idle</div></div>
-<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>🔐 VAULT HALL</h3><small>/memory/vault</small><div id="vaultLog">idle</div></div>
+<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>⚛️ QUBIT TOWER</h3><small>/core/qubit</small>
+<div id="qubitLog" style="margin-top:8px;font-size:12px;opacity:.9">Qubit: superposition 0%</div>
+<div style="height:6px;background:#000;border:1px solid #38bdf8"><div id="qubitBar" style="height:100%;width:10%;background:#38bdf8"></div></div>
+<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>🧠 SYNAPSE DOME</h3><small>/neuro/synapse</small>
+<div id="synapseLog" style="margin-top:8px;font-size:12px;opacity:.9">Synapse: ideas 0</div>
+<div style="height:6px;background:#000;border:1px solid #38bdf8"><div id="synapseBar" style="height:100%;width:10%;background:#22d3ee"></div></div>
+<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>⏳ TIME CORRIDOR</h3><small>/time/loop</small>
+<div id="loopLog" style="margin-top:8px;font-size:12px;opacity:.9">Loop: cycles 0</div>
+<div style="height:6px;background:#000;border:1px solid #38bdf8"><div id="loopBar" style="height:100%;width:10%;background:#a78bfa"></div></div>
+<div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>🔐 VAULT HALL</h3><small>/memory/vault</small>
+<div id="vaultLog" style="margin-top:8px;font-size:12px;opacity:.9">Vault: stored 0</div>
+<div style="height:6px;background:#000;border:1px solid #38bdf8"><div id="vaultBar" style="height:100%;width:10%;background:#f472b6"></div></div>
 </div>
 <div style="margin:20px auto;width:220px;height:220px;border:2px solid #38bdf8;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 40px #38bdf8">⚛️<br><b>CORE</b><br><small id="status">HALL ONLINE</small></div>
 <div style="width:400px;height:10px;border:1px solid #38bdf8;margin:10px auto"><div id="powerBar" style="height:100%;background:#38bdf8;width:30%"></div></div>
