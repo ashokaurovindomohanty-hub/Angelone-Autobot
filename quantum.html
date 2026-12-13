@@ -59,5 +59,13 @@ window.saveIdea = ()=>{
  renderVault()
 }
 renderVault()
+// Time Corridor auto-save
+setInterval(()=>{
+ let state = {time: new Date().toLocaleTimeString(), power: power(), memory: getMemory(), vault: saved}
+ localStorage.setItem('hallState', JSON.stringify(state))
+ document.getElementById('loopLog').innerText = "LOOP → Saved at " + state.time
+ document.getElementById('loopBar').style.width = "100%"
+ setTimeout(()=>document.getElementById('loopBar').style.width="60%",500)
+},5000)
 </script>
 </body></html>
