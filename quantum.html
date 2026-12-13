@@ -22,6 +22,27 @@
 </div>
 <script type="module">
 import {learn,getMemory,power} from './core/brain.js'
-document.getElementById('powerText').innerText=power()+'% POWER'
+import {qubit} from './core/qubit.js'
+import {synapse} from './neuro/synapse.js'
+import {loop} from './time/loop.js'
+import {vault} from './memory/vault.js'
+
+function updatePower(){
+ document.getElementById('powerBar').style.width=power()+'%'
+ document.getElementById('powerText').innerText=power()+'% POWER | '+JSON.stringify(getMemory())
+}
+let q=0,s=0,l=0,v=0
+setInterval(()=>{
+ q++; document.getElementById('qubitLog').innerText=qubit()+" #"+q
+ document.getElementById('qubitBar').style.width=Math.min(100,10+q*5)+'%'
+ s++; document.getElementById('synapseLog').innerText=synapse()+" #"+s
+ document.getElementById('synapseBar').style.width=Math.min(100,10+s*5)+'%'
+ l++; document.getElementById('loopLog').innerText=loop()+" #"+l
+ document.getElementById('loopBar').style.width=Math.min(100,10+l*5)+'%'
+ v++; document.getElementById('vaultLog').innerText=vault()+" #"+v
+ document.getElementById('vaultBar').style.width=Math.min(100,10+v*5)+'%'
+},2000)
+updatePower()
+window.openMod=(m)=>{learn(m); updatePower()}
 </script>
 </body></html>
