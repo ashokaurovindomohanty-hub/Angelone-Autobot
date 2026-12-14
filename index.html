@@ -18,7 +18,7 @@
 let on=false;function toggle(){on=!on;let b=document.getElementById('t');b.textContent=on?'AUTO TRADE: ON':'AUTO TRADE: OFF';b.className=on?'on':'off';fetch('/api/toggle?on='+on+'&buy='+buy.value+'&sell='+sell.value+'&qty='+qty.value).then(r=>r.json()).then(d=>console.log(d))}
 function trade(s){let q=s=='BUY'?document.getElementById('mQty').value:document.getElementById('mQty').value;fetch('/api/order?side='+s+'&price='+(s=='BUY'?buy.value:sell.value)+'&qty='+q).then(r=>r.json()).then(d=>alert(JSON.stringify(d)))}
 async function loadPnlGraph(){
-  let r = await fetch('/api/holding');
+  let r = await fetch('/api/holdings');
   let j = await r.json();
   let data = j.data || [];
   let labels = data.map(d=>d.tradingsymbol);
