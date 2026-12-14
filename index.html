@@ -22,7 +22,7 @@ async function loadPnlGraph(){
   let j = await r.json();
   let data = j.data || [];
   let labels = data.map(d=>d.tradingsymbol);
-  let pnl = data.map(d=>parseFloat(d.pnl));
+  let pnl = data.map(d=>parseFloat(d.profitandloss));
   let total = pnl.reduce((a,b)=>a+b,0);
   document.getElementById('pnl-stats').innerHTML = `Net P&L: <span style="color:${total>=0?'#00e676':'#ff5252'}">₹${total.toFixed(2)}</span>`;
   new Chart(document.getElementById('pnlChart'),{
