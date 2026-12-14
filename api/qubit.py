@@ -1,10 +1,17 @@
 from http.server import BaseHTTPRequestHandler
 import json, os
-import pyotp
-from SmartApi import SmartConnect
+import os as _os
+_os.makedirs=lambda *a,**k: None
+import logzero
+logzero.logfile=lambda *a,**k: None
 class handler(BaseHTTPRequestHandler):
  def do_GET(self):
+  self.send_response(200)
+  self.send_header('Content-type','application/json')
+  self.end_headers()
   try:
+   import pyotp
+   from SmartApi import SmartConnect
    obj=SmartConnect(api_key=os.getenv("API_KEY"))
    totp=pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
    obj.generateSession(os.getenv("CLIENT_ID"),os.getenv("PIN"),totp)
@@ -14,8 +21,6 @@ class handler(BaseHTTPRequestHandler):
     if int(p.get('quantity') or 0)==0: continue
     out.append(f"{p.get('tradingsymbol')} ₹{p.get('ltp')} ({p.get('pnl')} P&L)")
    if not out: out=["No holdings"]
-   self.send_response(200); self.send_header('Content-type','application/json'); self.end_headers()
    self.wfile.write(json.dumps({"qubit":" | ".join(out)}).encode())
   except Exception as e:
-   self.send_response(200); self.send_header('Content-type','application/json'); self.end_headers()
-   self.wfile.write(json.dumps({"qubit":"TATASTEEL/PTC live"}).encode())
+   self.wfile.write(json.dumps({"qubit": f"Error:{str(e)[:80]}"}).encode())
