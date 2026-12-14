@@ -15,7 +15,7 @@ class handler(BaseHTTPRequestHandler):
    obj=SmartConnect(api_key=os.getenv("API_KEY"))
    totp=pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
    obj.generateSession(os.getenv("CLIENT_ID"),os.getenv("PIN"),totp)
-   data=obj.position().get('data') or []
+   data=obj.holding().get('data') or []
    out=[]
    for p in data:
     if int(p.get('quantity') or 0)==0: continue
