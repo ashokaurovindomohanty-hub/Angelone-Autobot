@@ -1,0 +1,14 @@
+<div id="bp" style="border:1px solid cyan;padding:20px;background:#02010a;color:cyan;text-align:center;border-radius:12px">
+<h3>🧠 Backpropagation Visualizer</h3>
+<p>Loss: <span id="loss">1.00</span></p>
+<div style="height:16px;background:#111;border:1px solid cyan"><div id="bar" style="height:100%;width:100%;background:linear-gradient(90deg,red,gold,cyan)"></div></div>
+<button onclick="train()" style="background:gold;color:black;padding:8px 16px;margin:10px;border:none;border-radius:6px;font-weight:bold">TRAIN STEP</button>
+<script>
+let loss=1.0;
+function train(){
+ loss=Math.max(0,loss-0.15);
+ document.getElementById('loss').innerText=loss.toFixed(2);
+ document.getElementById('bar').style.width=(loss*100)+'%';
+}
+</script>
+</div>
