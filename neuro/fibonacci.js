@@ -1,3 +1,4 @@
+import { updateWeight, linkMemory, decaySignal, fireThreshold, autoSaveSynapse } from './synapse.js';
 // neuro/fibonacci.js - LIVE Fibonacci Spiral
 export const fibonacciLevels = [0, 23.6, 38.2, 61.8, 63.2, 78.6, 100];
 
@@ -7,7 +8,6 @@ export function fibonacciSequence(n=12){
   return seq;
 }
 
-import { updateWeight, linkMemory, decaySignal, fireThreshold, autoSaveSynapse } from './synapse.js';
 let synapseWeight = 0.5;
 export function activateFibonacciSpiral(){
   let signal = 0.65; // simulated signal
