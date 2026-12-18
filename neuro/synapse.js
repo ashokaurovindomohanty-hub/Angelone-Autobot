@@ -1,4 +1,6 @@
 import { activateFibonacciSpiral } from './fibonacci.js';
+import { getMemory } from '../core/brain.js';
+import { saveToVault } from '../memory/vault.js';
 const ideas = [
  "Launch AI trading bot for AngelOne",
  "Build sci-fi portfolio to attract clients",
@@ -13,7 +15,6 @@ export function updateWeight(signal, weight=0.5, learningRate=0.1){
   // Hebbian-style update
   return weight + learningRate * signal * (1 - weight);
 }
-import { getMemory } from '../core/brain.js';
 export function linkMemory(synapseId){
   const mem = getMemory(synapseId);
   if(mem){
@@ -41,7 +42,6 @@ export function fireThreshold(signal, threshold=0.63){
   }
   return false;
 }
-import { saveToVault } from '../memory/vault.js';
 export function autoSaveSynapse(synapseId, data){
   const payload = {
     id: synapseId,
