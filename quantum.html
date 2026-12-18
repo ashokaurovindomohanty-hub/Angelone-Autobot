@@ -42,14 +42,15 @@ function updatePower(){
 }
 let q=0,s=0,l=0,v=0
 setInterval(async ()=>{
-q++; document.getElementById('qubitLog').innerText = await qubit() + " #"+q
+q++; document.getElementById('qubitLog').innerText = await qubit() + " #"+q; learn('qubit');
  document.getElementById('qubitBar').style.width=Math.min(100,10+q*5)+'%'
- s++; document.getElementById('synapseLog').innerText=synapse()+" #"+s
+s++; document.getElementById('synapseLog').innerText=synapse()+" #"+s; learn('synapse');
  document.getElementById('synapseBar').style.width=Math.min(100,10+s*5)+'%'
- l++; document.getElementById('loopLog').innerText=loop()+" #"+l
+l++; document.getElementById('loopLog').innerText=loop()+" #"+l; learn('loop');
  document.getElementById('loopBar').style.width=Math.min(100,10+l*5)+'%'
- v++; document.getElementById('vaultLog').innerText=vault()+" #"+v
+v++; document.getElementById('vaultLog').innerText=vault()+" #"+v; learn('vault');
  document.getElementById('vaultBar').style.width=Math.min(100,10+v*5)+'%'
+updatePower();
 },2000)
 updatePower()
 window.openMod=(m)=>{learn(m); updatePower()}
@@ -73,14 +74,5 @@ setInterval(()=>{
  document.getElementById('loopBar').style.width = "100%"
  setTimeout(()=>document.getElementById('loopBar').style.width="60%",500)
 },5000)
-window.qubitRun = async()=>{ document.getElementById('qubitLog').innerText=await qubit(); learn('qubit'); updatePower(); }
-window.synapseRun = ()=>{ document.getElementById('synapseLog').innerText=synapse(); learn('synapse'); updatePower(); }
-window.loopRun = ()=>{ document.getElementById('loopLog').innerText=loop(); learn('loop'); updatePower(); }
-window.saveIdea = ()=>{ let v=vault(synapse()); document.getElementById('vaultLog').innerText='Vault: stored '+v.length; learn('vault'); updatePower(); }
-setInterval(qubitRun, 5000);
-setInterval(synapseRun, 3000);
-setInterval(loopRun, 4000);
-updatePower();
-qubitRun();
 </script>
 </body></html>
