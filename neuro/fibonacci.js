@@ -7,9 +7,9 @@ export function fibonacciSequence(n=12){
 }
 export function activateFibonacciSpiral(){
   const dome = document.getElementById('synapse-dome');
-  if(!dome) return;
-  dome.classList.add('active-spiral');
-  document.getElementById('synapseBar').classList.add('active-spiral');
+  const bar = document.getElementById('synapseBar');
+  if(dome) dome.classList.add('active-spiral');
+  if(bar) bar.classList.add('active-spiral');
   console.log("Fibonacci Spiral Activated - 63.2% Golden Level");
 }
 window.activateFibonacciSpiral = activateFibonacciSpiral;
