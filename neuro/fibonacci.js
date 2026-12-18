@@ -22,22 +22,20 @@ export function activateFibonacciSpiral(){
     ctx.save();
     ctx.translate(canvas.width/2, canvas.height/2);
     ctx.rotate(angle);
-    ctx.strokeStyle = '#facc15';
-    ctx.lineWidth = 2;
+  for(let i=0;i<400;i++){
+    const r = 4 * Math.sqrt(i);
+    const theta = i * 137.5 * Math.PI/180;
+    const x = Math.cos(theta) * r;
+    const y = Math.sin(theta) * r;
+    ctx.fillStyle = `hsl(${45 + i*0.3}, 100%, 60%)`;
     ctx.beginPath();
-  let x=0, y=0, r=2;
-  for(let i=0;i<200;i++){
-    r += 0.35;
-    x = Math.cos(i*0.25) * r;
-    y = Math.sin(i*0.25) * r;
-    if(i===0) ctx.moveTo(x,y);
-    else ctx.lineTo(x,y);
+    ctx.arc(x,y,2.2,0,Math.PI*2);
+    ctx.fill();
   }
-    ctx.stroke();
-    ctx.restore();
-    angle += 0.02;
-    requestAnimationFrame(draw);
-  }
-  draw();
-  }
+  ctx.restore();
+  angle += 0.008;
+  requestAnimationFrame(draw);
+}
+draw();
+}
 window.activateFibonacciSpiral = activateFibonacciSpiral;
