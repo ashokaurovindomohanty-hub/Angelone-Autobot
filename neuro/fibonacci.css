@@ -1,0 +1,14 @@
+#synapse-dome.active-spiral {
+  box-shadow: 0 0 20px #facc15, 0 0 40px #38bdf8;
+  animation: spiralGlow 1.5s infinite alternate;
+}
+#synapseBar.active-spiral {
+  width: 63.2% !important;
+  background: linear-gradient(90deg, #facc15, #22d3ee) !important;
+  box-shadow: 0 0 10px #facc15;
+  transition: width 1.2s ease-in-out;
+}
+@keyframes spiralGlow {
+  from { filter: brightness(1) hue-rotate(0deg); }
+  to { filter: brightness(1.4) hue-rotate(20deg); }
+}

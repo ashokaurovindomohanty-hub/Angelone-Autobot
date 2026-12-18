@@ -1,3 +1,4 @@
+import { activateFibonacciSpiral } from './fibonacci.js';
 const ideas = [
  "Launch AI trading bot for AngelOne",
  "Build sci-fi portfolio to attract clients",
