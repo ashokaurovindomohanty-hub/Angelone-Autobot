@@ -1,4 +1,4 @@
-import { getMemory } from '../core/brain.js';
+import { getMemory, learn } from '../core/brain.js';
 import { saveToVault } from '../memory/vault.js';
 const ideas = [
  "Launch AI trading bot for AngelOne",
