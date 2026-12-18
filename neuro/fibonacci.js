@@ -22,18 +22,21 @@ export function activateFibonacciSpiral(){
     ctx.save();
     ctx.translate(canvas.width/2, canvas.height/2);
     ctx.rotate(angle);
-  for(let i=0;i<400;i++){
-    const r = 4 * Math.sqrt(i);
-    const theta = i * 137.5 * Math.PI/180;
+  for(let i=0;i<500;i++){
+    const r = 3.8 * Math.sqrt(i);
+    const theta = i * 137.508 * Math.PI/180;
     const x = Math.cos(theta) * r;
     const y = Math.sin(theta) * r;
-    ctx.fillStyle = `hsl(${45 + i*0.3}, 100%, 60%)`;
+    const size = 2 + r*0.015;
+    ctx.fillStyle = `hsl(${42 + i*0.25}, 100%, ${62}%)`;
+    ctx.shadowBlur = 6;
+    ctx.shadowColor = '#facc15';
     ctx.beginPath();
-    ctx.arc(x,y,2.2,0,Math.PI*2);
+    ctx.arc(x,y,size,0,Math.PI*2);
     ctx.fill();
   }
   ctx.restore();
-  angle += 0.008;
+  angle += 0.006;
   requestAnimationFrame(draw);
 }
 draw();
