@@ -32,9 +32,9 @@ import {learn,getMemory,power} from './core/brain.js'
 import {qubit} from './core/qubit.js'
 import {synapse} from './neuro/synapse.js'
 import { activateFibonacciSpiral } from './neuro/fibonacci.js';
-window.activateFibonacciSpiral = activateFibonacciSpiral;
 import {loop} from './time/loop.js'
 import {vault} from './memory/vault.js'
+window.activateFibonacciSpiral = activateFibonacciSpiral;
 
 function updatePower(){
  document.getElementById('powerBar').style.width=power()+'%'
