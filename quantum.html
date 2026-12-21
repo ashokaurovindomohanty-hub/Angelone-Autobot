@@ -6,6 +6,7 @@
 <div style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>⚛️ QUBIT TOWER</h3><small>/core/qubit</small>
 <div id="qubitLog" style="margin-top:8px;font-size:12px;opacity:.9">Qubit: superposition 0%</div>
 <div style="height:6px;background:#000;border:1px solid #38bdf8"><div id="qubitBar" style="height:100%;width:10%;background:#38bdf8"></div></div>
+<div id="hall-status" role="status" aria-live="polite" style="margin-top:8px;font-size:11px;opacity:.85"></div>
 <div id="synapse-dome" style="border:1px solid #38bdf8;padding:15px;background:#0a1a3a80"><h3>🧠 SYNAPSE DOME</h3><small>/neuro/synapse</small>
 <div id="synapseLog" style="margin-top:8px;font-size:12px;opacity:.9">Synapse: ideas 0</div>
 <button onclick="activateFibonacciSpiral()">Activate Fibonacci</button>
@@ -33,7 +34,9 @@ import {synapse} from './neuro/synapse.js'
 import { activateFibonacciSpiral } from './neuro/fibonacci.js';
 import {loop} from './time/loop.js'
 import {vault} from './memory/vault.js'
+import {initFaultTolerantSim} from './quantum-hall/fault-tolerant-sim.js'
 window.activateFibonacciSpiral = activateFibonacciSpiral;
+initFaultTolerantSim();
 
 function updatePower(){
  document.getElementById('powerBar').style.width=power()+'%'
