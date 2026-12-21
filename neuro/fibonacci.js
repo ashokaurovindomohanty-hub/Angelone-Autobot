@@ -51,3 +51,14 @@ export function activateFibonacciSpiral(){
 draw();
 }
 window.activateFibonacciSpiral = activateFibonacciSpiral;
+// auto-run loop — keeps spiral glowing for 1 or 5 logics
+if(!window._fibLoop){
+  window._fibLoop = setInterval(()=> {
+    if(document.getElementById('synapse-dome')?.classList.contains('active-spiral')){
+      // keep decaying and re-firing gently
+      decaySignal(0.65);
+    }
+  }, 1500);
+}
+// auto-start on load
+activateFibonacciSpiral();
