@@ -36,7 +36,7 @@ import {loop} from './time/loop.js'
 import {vault} from './memory/vault.js'
 import {initFaultTolerantSim} from './quantum-hall/fault-tolerant-sim.js'
 window.activateFibonacciSpiral = activateFibonacciSpiral;
-initFaultTolerantSim();
+void initFaultTolerantSim();
 
 function updatePower(){
  document.getElementById('powerBar').style.width=power()+'%'
