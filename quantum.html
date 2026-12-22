@@ -36,7 +36,10 @@ import {loop} from './time/loop.js'
 import {vault} from './memory/vault.js'
 import {initFaultTolerantSim} from './quantum-hall/fault-tolerant-sim.js'
 window.activateFibonacciSpiral = activateFibonacciSpiral;
-void initFaultTolerantSim();
+void initFaultTolerantSim().catch((error) => {
+ console.error('Fault-tolerant simulator initialization failed:', error);
+ document.getElementById('hall-status').textContent = 'FT SIM unavailable; see console for details.';
+});
 
 function updatePower(){
  document.getElementById('powerBar').style.width=power()+'%'
@@ -77,7 +80,6 @@ setInterval(()=>{
  setTimeout(()=>document.getElementById('loopBar').style.width="60%",500)
 },5000)
 // auto-run Quantum Hall
-activateFibonacciSpiral();
 updatePower();
 </script>
 </body></html>

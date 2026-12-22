@@ -216,7 +216,8 @@ function decodeSyndromeLookup(defects, distance) {
 export async function initFaultTolerantSim() {
   const status = document.getElementById('hall-status');
   if (!status) throw new Error('Fault-tolerant simulator requires #hall-status in the page.');
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  status.textContent = 'FT SIM | Loading toy hardware profile...';
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   const simulator = new FaultTolerantSimulator();
   const cycle = simulator.stabilizerMeasurementCycle();
   status.textContent = [
