@@ -1,9 +1,17 @@
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 
-from dark_pool_sniper_service import Sniper, Store, choose_signal, signal_for_index
+from dark_pool_sniper_service import (
+    IST,
+    Sniper,
+    Store,
+    choose_signal,
+    scheduler_delay,
+    signal_for_index,
+)
 
 
 class SignalTests(unittest.TestCase):
@@ -24,6 +32,18 @@ class SignalTests(unittest.TestCase):
         )
         self.assertEqual(selected["symbol"], "BANKNIFTY")
         self.assertEqual(selected["direction"], "PE")
+
+    def test_worker_stays_active_only_during_weekday_market_window(self):
+        samples = (
+            (datetime(2026, 12, 21, 9, 14, 59, tzinfo=IST), 1.0),
+            (datetime(2026, 12, 21, 9, 15, 0, tzinfo=IST), 1.0),
+            (datetime(2026, 12, 21, 9, 34, 59, tzinfo=IST), 1.0),
+            (datetime(2026, 12, 21, 9, 35, 0, tzinfo=IST), 23 * 60 * 60 + 40 * 60),
+            (datetime(2026, 12, 26, 9, 20, 0, tzinfo=IST), 2 * 24 * 60 * 60 - 5 * 60),
+        )
+        for now, expected in samples:
+            with self.subTest(now=now):
+                self.assertEqual(scheduler_delay(now), expected)
 
 
 class StoreTests(unittest.TestCase):

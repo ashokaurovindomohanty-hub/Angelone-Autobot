@@ -3,8 +3,10 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    environment:
+      PORT: 10000
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8080:10000"
     volumes:
       - sniper-data:/data
 

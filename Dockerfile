@@ -2,6 +2,7 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    PORT=10000 \
     DARK_POOL_DB_PATH=/data/dark_pool.sqlite3
 
 WORKDIR /app
@@ -16,5 +17,5 @@ RUN apt-get update \
 
 COPY dark_pool_sniper_service.py .
 USER 10001:10001
-EXPOSE 8080
+EXPOSE 10000
 CMD ["python", "dark_pool_sniper_service.py"]

@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: dark-pool-sniper
+    runtime: docker
+    plan: starter
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /healthz
+    disk:
+      name: sniper-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: API_KEY
+        sync: false
+      - key: CLIENT_ID
+        sync: false
+      - key: PIN
+        sync: false
+      - key: TOTP_SECRET
+        sync: false
+      - key: SNIPER_TOKEN
+        generateValue: true
+      - key: DARK_POOL_LIVE_TRADING
+        value: "false"
+      - key: DARK_POOL_ALLOWED_ORIGINS
+        sync: false
+      - key: DARK_POOL_DB_PATH
+        value: /data/dark_pool.sqlite3

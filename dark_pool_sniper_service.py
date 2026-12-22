@@ -64,6 +64,25 @@ def choose_signal(signals):
     return max(candidates, key=lambda item: item["score"]) if candidates else None
 
 
+def scheduler_delay(now):
+    """Keep the worker idle until the next weekday 09:15–09:35 IST window."""
+    now = now.astimezone(IST)
+    if now.weekday() < 5 and SCAN_START <= now.time() < EXIT_TIME:
+        return 1.0
+
+    next_start = now.replace(
+        hour=SCAN_START.hour,
+        minute=SCAN_START.minute,
+        second=0,
+        microsecond=0,
+    )
+    if now.time() >= SCAN_START:
+        next_start += timedelta(days=1)
+    while next_start.weekday() >= 5:
+        next_start += timedelta(days=1)
+    return max(1.0, (next_start - now).total_seconds())
+
+
 class Store:
     def __init__(self, path):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -754,7 +773,7 @@ def _json_response(handler, status, body, origin=None):
 
 
 def make_handler(store, sniper):
-    token = os.environ.get("SNIPER_API_TOKEN", "")
+    token = os.environ.get("SNIPER_TOKEN", "")
     allowed_origins = {
         item.strip()
         for item in os.environ.get("DARK_POOL_ALLOWED_ORIGINS", "").split(",")
@@ -785,7 +804,10 @@ def make_handler(store, sniper):
             self.end_headers()
 
         def do_GET(self):
-            if urlparse(self.path).path != "/api/dark-pool/status":
+            path = urlparse(self.path).path
+            if path == "/healthz":
+                return _json_response(self, 200, {"status": "ok"})
+            if path != "/api/dark-pool/status":
                 return _json_response(self, 404, {"error": "Not found"})
             origin = self._origin()
             if self.headers.get("Origin") and origin is None:
@@ -864,20 +886,20 @@ def run_worker(sniper):
             sniper.tick()
         except Exception:
             logging.exception("Dark Pool Sniper scheduler tick failed")
-        time.sleep(1)
+        time.sleep(scheduler_delay(datetime.now(IST)))
 
 
 def main():
-    token = os.environ.get("SNIPER_API_TOKEN", "")
+    token = os.environ.get("SNIPER_TOKEN", "")
     if len(token) < 32 or token.startswith("replace-"):
-        raise RuntimeError("Set SNIPER_API_TOKEN to a random value of at least 32 characters")
+        raise RuntimeError("Set SNIPER_TOKEN to a random value of at least 32 characters")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     db_path = os.environ.get("DARK_POOL_DB_PATH", "/data/dark_pool.sqlite3")
     store = Store(db_path)
     sniper = Sniper(store)
     threading.Thread(target=run_worker, args=(sniper,), daemon=True).start()
     host = os.environ.get("DARK_POOL_HOST", "0.0.0.0")
-    port = int(os.environ.get("DARK_POOL_PORT", "8080"))
+    port = int(os.environ.get("PORT", os.environ.get("DARK_POOL_PORT", "8080")))
     server = ThreadingHTTPServer((host, port), make_handler(store, sniper))
     print(f"Dark Pool Sniper listening on {host}:{port}", flush=True)
     server.serve_forever()

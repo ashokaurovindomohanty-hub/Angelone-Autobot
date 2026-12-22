@@ -8,7 +8,7 @@ supported.
 ## Configure and run
 
 1. Copy `.env.example` to `.env`, set the AngelOne credentials, a unique
-   `SNIPER_API_TOKEN`, and the exact dashboard origin in
+   `SNIPER_TOKEN`, and the exact dashboard origin in
    `DARK_POOL_ALLOWED_ORIGINS`.
 2. Leave `DARK_POOL_LIVE_TRADING=false` until paper trades and order handling
    have been validated. Set it to `true` only when live execution is intended.
@@ -24,10 +24,20 @@ The token remains only in the current page's password field and is not stored
 in browser storage. The service requires it for every endpoint and only permits
 browser origins listed in `DARK_POOL_ALLOWED_ORIGINS`.
 
+## Render deployment
+
+Create a Render Blueprint from this repository and apply `render.yaml`. Set
+`API_KEY`, `CLIENT_ID`, `PIN`, `TOTP_SECRET`, and `DARK_POOL_ALLOWED_ORIGINS`
+in the Render service environment. Render generates `SNIPER_TOKEN`; copy its
+value into the dashboard widget. The blueprint provisions an always-on Starter
+web service in Singapore, a persistent disk at `/data`, and `/healthz` health
+checks. Keep one service instance because the SQLite store is single-writer.
+
 ## Signal and schedule
 
-On weekdays, the service samples Nifty, BankNifty, and Sensex index-futures
-market depth during 09:15–09:29 IST. At 09:30:02 IST it compares the futures'
+On weekdays, the scheduler sleeps outside 09:15–09:35 IST. During its active
+window it samples Nifty, BankNifty, and Sensex index-futures market depth
+during 09:15–09:29 IST. At 09:30:02 IST it compares the futures'
 opening gap to the previous daily close, their first-15-minute volume to the
 mean first-15-minute volume available in the prior 30 calendar days, and the
 sampled bid/ask quantity imbalance:
