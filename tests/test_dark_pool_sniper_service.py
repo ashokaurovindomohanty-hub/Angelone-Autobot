@@ -1,3 +1,4 @@
+import ast
 import json
 import tempfile
 import unittest
@@ -8,7 +9,7 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from api.dark_pool_common import _origin_allowed
+from dark_pool_api import _origin_allowed
 from dark_pool_sniper_service import (
     IST,
     Sniper,
@@ -141,6 +142,21 @@ class VercelKVTests(unittest.TestCase):
             ],
         )
         self.assertEqual(len({cron["path"] for cron in crons}), len(crons))
+
+    def test_api_directory_contains_only_function_entrypoints(self):
+        api_dir = Path(__file__).parents[1] / "api"
+        python_files = sorted(api_dir.rglob("*.py"))
+        self.assertNotIn(api_dir / "__init__.py", python_files)
+        self.assertNotIn(api_dir / "dark_pool_common.py", python_files)
+        for path in python_files:
+            with self.subTest(path=path.relative_to(api_dir)):
+                tree = ast.parse(path.read_text())
+                names = {
+                    node.name
+                    for node in tree.body
+                    if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+                }
+                self.assertIn("handler", names)
 
     def test_daily_shot_reservation_uses_atomic_kv_script(self):
         response = Mock()

@@ -1,4 +1,4 @@
-from api.dark_pool_common import DashboardHandler, handle_cron
+from dark_pool_api import DashboardHandler, handle_cron
 
 
 class handler(DashboardHandler):

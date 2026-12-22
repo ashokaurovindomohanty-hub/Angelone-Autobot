@@ -1,4 +1,4 @@
-from api.dark_pool_common import DashboardHandler
+from dark_pool_api import DashboardHandler
 
 
 class handler(DashboardHandler):

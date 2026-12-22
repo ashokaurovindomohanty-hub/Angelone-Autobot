@@ -1,6 +1,6 @@
 {
   "functions": {
-    "api/**/*.py": {
+    "api/dark-pool/*.py": {
       "maxDuration": 60
     }
   },
