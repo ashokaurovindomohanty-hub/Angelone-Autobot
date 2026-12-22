@@ -21,8 +21,8 @@
     <div class="dps-note">Index-futures gap, 15-minute relative volume, and order-flow scoring • IST</div>
     <div class="dps-countdown" id="dps-countdown">--:--:--</div>
     <div class="dps-grid">
-      <label class="dps-field">Service URL<input id="dps-url" type="url" placeholder="https://sniper.example.com"></label>
-      <label class="dps-field">Service token<input id="dps-token" type="password" autocomplete="off"></label>
+      <label class="dps-field">Vercel URL<input id="dps-url" type="url" placeholder="https://your-project.vercel.app"></label>
+      <label class="dps-field">SNIPER_TOKEN<input id="dps-token" type="password" autocomplete="off"></label>
       <label class="dps-field">Index
         <select id="dps-symbol"><option>AUTO</option><option>NIFTY</option><option>BANKNIFTY</option><option>SENSEX</option></select>
       </label>
@@ -35,7 +35,7 @@
     </div>
     <button id="dps-save" style="background:#38bdf8;color:#07111d">SAVE SETTINGS</button>
     <button id="dps-fire" style="background:#fbbf24;color:#111">FIRE SECOND SHOT</button>
-    <div class="dps-status" id="dps-status">Configure the always-on service URL and token to connect.</div>
+    <div class="dps-status" id="dps-status">Configure the Vercel project URL and SNIPER_TOKEN to connect.</div>
     <div class="dps-note">Entry 09:30:02 • auto-exit 09:35 • maximum 2 shots/day. Live orders require server enablement.</div>
   `;
   const heading = document.querySelector("h1");

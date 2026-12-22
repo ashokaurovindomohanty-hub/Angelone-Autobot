@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""Always-on Dark Pool Sniper service for the dashboard."""
+"""Dark Pool Sniper strategy and persistence adapters for Vercel Functions."""
 
-import hmac
 import json
-import logging
 import math
 import os
 import sqlite3
 import threading
-import time
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, time as day_time, timedelta
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -23,6 +19,7 @@ SYMBOLS = {
 }
 ENTRY_TIME = day_time(9, 30, 2)
 EXIT_TIME = day_time(9, 35)
+CRON_WINDOW_END = day_time(9, 36)
 SCAN_START = day_time(9, 15)
 SCAN_END = day_time(9, 30)
 MAX_SHOTS_PER_DAY = 2
@@ -64,23 +61,9 @@ def choose_signal(signals):
     return max(candidates, key=lambda item: item["score"]) if candidates else None
 
 
-def scheduler_delay(now):
-    """Keep the worker idle until the next weekday 09:15–09:35 IST window."""
+def in_cron_window(now):
     now = now.astimezone(IST)
-    if now.weekday() < 5 and SCAN_START <= now.time() < EXIT_TIME:
-        return 1.0
-
-    next_start = now.replace(
-        hour=SCAN_START.hour,
-        minute=SCAN_START.minute,
-        second=0,
-        microsecond=0,
-    )
-    if now.time() >= SCAN_START:
-        next_start += timedelta(days=1)
-    while next_start.weekday() >= 5:
-        next_start += timedelta(days=1)
-    return max(1.0, (next_start - now).total_seconds())
+    return now.weekday() < 5 and SCAN_START <= now.time() < CRON_WINDOW_END
 
 
 class Store:
@@ -243,6 +226,14 @@ class Store:
                 (trade_day, status[:300]),
             )
 
+    def has_auto_attempted(self, trade_day):
+        with self.lock, self.connect() as db:
+            row = db.execute(
+                "SELECT auto_attempted FROM daily_state WHERE trade_date = ?",
+                (trade_day,),
+            ).fetchone()
+        return bool(row and row["auto_attempted"])
+
     def add_position(self, trade_day, signal, contract, quantity, mode, order_id):
         with self.lock, self.connect() as db:
             db.execute(
@@ -310,8 +301,255 @@ class Store:
         return {
             "trade_date": today,
             "attempts": daily["attempts"] if daily else 0,
+            "auto_attempted": bool(daily["auto_attempted"]) if daily else False,
             "max_shots": MAX_SHOTS_PER_DAY,
             "last_status": daily["last_status"] if daily else "Waiting",
+            "positions": self.open_positions(),
+            "config": config,
+        }
+
+
+class VercelKVStore:
+    """Persistent state adapter for the Vercel KV REST API."""
+
+    CONFIG_KEY = "dark-pool:config"
+    POSITIONS_KEY = "dark-pool:positions"
+
+    def __init__(self):
+        self.url = os.environ.get("KV_REST_API_URL", "").rstrip("/")
+        self.token = os.environ.get("KV_REST_API_TOKEN", "")
+        if not self.url or not self.token:
+            raise RuntimeError("KV_REST_API_URL and KV_REST_API_TOKEN are required")
+
+    def _command(self, *args):
+        import requests
+
+        response = requests.post(
+            self.url,
+            json=list(args),
+            headers={"Authorization": f"Bearer {self.token}"},
+            timeout=10,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if payload.get("error"):
+            raise RuntimeError(f"Vercel KV command failed: {payload['error']}")
+        return payload.get("result")
+
+    @staticmethod
+    def _daily_key(trade_day):
+        return f"dark-pool:daily:{trade_day}"
+
+    @staticmethod
+    def _flow_key(trade_day, symbol):
+        return f"dark-pool:flow:{trade_day}:{symbol}"
+
+    def config(self):
+        value = self._command("GET", self.CONFIG_KEY)
+        if not value:
+            return {
+                "symbol": "AUTO",
+                "quantity": 1,
+                "limit_price": 0.0,
+                "live_armed": False,
+                "enabled": False,
+            }
+        config = json.loads(value)
+        config["live_armed"] = bool(
+            config.get("live_armed")
+            and os.environ.get("DARK_POOL_LIVE_TRADING", "").lower() == "true"
+        )
+        return config
+
+    def update_config(self, symbol, quantity, limit_price, live_armed, enabled):
+        if symbol not in ("AUTO", *SYMBOLS.keys()):
+            raise ValueError("symbol must be AUTO, NIFTY, BANKNIFTY, or SENSEX")
+        if type(quantity) is not int or quantity < 1:
+            raise ValueError("quantity must be a positive whole number of lots")
+        if (
+            type(limit_price) not in (int, float)
+            or not math.isfinite(limit_price)
+            or limit_price <= 0
+        ):
+            raise ValueError("limit price must be greater than zero")
+        if type(live_armed) is not bool or type(enabled) is not bool:
+            raise ValueError("live_armed and enabled must be booleans")
+        live_allowed = os.environ.get("DARK_POOL_LIVE_TRADING", "").lower() == "true"
+        self._command(
+            "SET",
+            self.CONFIG_KEY,
+            json.dumps(
+                {
+                    "symbol": symbol,
+                    "quantity": quantity,
+                    "limit_price": float(limit_price),
+                    "live_armed": live_armed and live_allowed,
+                    "enabled": enabled,
+                },
+                separators=(",", ":"),
+            ),
+        )
+
+    def record_snapshot(self, trade_day, symbol, volume, buy, sell):
+        key = self._flow_key(trade_day, symbol)
+        stamp = datetime.now(IST).isoformat(timespec="minutes")
+        script = """
+        local rows = cjson.decode(redis.call('GET', KEYS[1]) or '[]')
+        local row = cjson.decode(ARGV[1])
+        for i, existing in ipairs(rows) do
+          if existing.captured_at == row.captured_at then
+            rows[i] = row
+            redis.call('SET', KEYS[1], cjson.encode(rows), 'EX', 2592000)
+            return 1
+          end
+        end
+        table.insert(rows, row)
+        redis.call('SET', KEYS[1], cjson.encode(rows), 'EX', 2592000)
+        return 1
+        """
+        self._command(
+            "EVAL",
+            script,
+            "1",
+            key,
+            json.dumps(
+                {
+                    "captured_at": stamp,
+                    "traded_volume": volume,
+                    "buy_quantity": buy,
+                    "sell_quantity": sell,
+                },
+                separators=(",", ":"),
+            ),
+        )
+
+    def flow_imbalance(self, trade_day, symbol):
+        rows = self._command("GET", self._flow_key(trade_day, symbol))
+        if not rows:
+            return 0.0
+        snapshots = json.loads(rows)
+        total = sum(
+            item["buy_quantity"] + item["sell_quantity"] for item in snapshots
+        )
+        if total <= 0:
+            return 0.0
+        return sum(
+            item["buy_quantity"] - item["sell_quantity"] for item in snapshots
+        ) / total
+
+    def reserve_shot(self, trade_day, auto=False):
+        script = """
+        local attempts = tonumber(redis.call('HGET', KEYS[1], 'attempts') or '0')
+        local auto_attempted = redis.call('HGET', KEYS[1], 'auto_attempted') or '0'
+        if attempts >= 2 or (ARGV[1] == '1' and auto_attempted == '1') then
+          return {0, attempts, auto_attempted}
+        end
+        attempts = redis.call('HINCRBY', KEYS[1], 'attempts', 1)
+        if ARGV[1] == '1' then
+          redis.call('HSET', KEYS[1], 'auto_attempted', '1')
+        end
+        redis.call('HSET', KEYS[1], 'last_status', 'Processing')
+        redis.call('EXPIRE', KEYS[1], 34560000)
+        return {1, attempts, redis.call('HGET', KEYS[1], 'auto_attempted') or '0'}
+        """
+        result = self._command(
+            "EVAL", script, "1", self._daily_key(trade_day), "1" if auto else "0"
+        )
+        return bool(result and int(result[0]) == 1)
+
+    def has_auto_attempted(self, trade_day):
+        return self._command(
+            "HGET", self._daily_key(trade_day), "auto_attempted"
+        ) == "1"
+
+    def set_status(self, trade_day, status):
+        key = self._daily_key(trade_day)
+        self._command("HSET", key, "last_status", status[:300])
+        self._command("EXPIRE", key, "34560000")
+
+    def _mutate_positions(self, script, *args):
+        return self._command("EVAL", script, "1", self.POSITIONS_KEY, *args)
+
+    def add_position(self, trade_day, signal, contract, quantity, mode, order_id):
+        position = {
+            "id": str(uuid.uuid4()),
+            "trade_date": trade_day,
+            "symbol": signal["symbol"],
+            "option_symbol": contract["symbol"],
+            "token": contract["token"],
+            "exchange": contract["exchange"],
+            "quantity": quantity,
+            "entry_order_id": order_id,
+            "exit_order_id": None,
+            "entry_mode": mode,
+            "status": "OPEN",
+            "created_at": datetime.now(IST).isoformat(timespec="seconds"),
+        }
+        retain_from = (datetime.now(IST) - timedelta(days=7)).date().isoformat()
+        script = """
+        local positions = cjson.decode(redis.call('GET', KEYS[1]) or '[]')
+        local retained = {}
+        for _, existing in ipairs(positions) do
+          if existing.status ~= 'CLOSED' or existing.trade_date >= ARGV[2] then
+            table.insert(retained, existing)
+          end
+        end
+        positions = retained
+        table.insert(positions, cjson.decode(ARGV[1]))
+        redis.call('SET', KEYS[1], cjson.encode(positions))
+        return 1
+        """
+        self._mutate_positions(
+            script, json.dumps(position, separators=(",", ":")), retain_from
+        )
+
+    def open_positions(self):
+        value = self._command("GET", self.POSITIONS_KEY)
+        if not value:
+            return []
+        return [
+            item
+            for item in json.loads(value)
+            if item.get("status") in ("OPEN", "EXIT_PENDING")
+        ]
+
+    def _set_position_state(self, position_id, status, order_id=None):
+        script = """
+        local positions = cjson.decode(redis.call('GET', KEYS[1]) or '[]')
+        for _, position in ipairs(positions) do
+          if position.id == ARGV[1] then
+            position.status = ARGV[2]
+            if ARGV[3] ~= '' then position.exit_order_id = ARGV[3] end
+          end
+        end
+        redis.call('SET', KEYS[1], cjson.encode(positions))
+        return 1
+        """
+        self._mutate_positions(script, position_id, status, order_id or "")
+
+    def mark_exit_pending(self, position_id, order_id):
+        self._set_position_state(position_id, "EXIT_PENDING", order_id)
+
+    def reopen_position(self, position_id):
+        self._set_position_state(position_id, "OPEN")
+
+    def close_position(self, position_id, order_id):
+        self._set_position_state(position_id, "CLOSED", order_id)
+
+    def status(self):
+        today = datetime.now(IST).date().isoformat()
+        key = self._daily_key(today)
+        values = self._command("HGETALL", key) or []
+        daily = values if isinstance(values, dict) else dict(zip(values[::2], values[1::2]))
+        live_allowed = os.environ.get("DARK_POOL_LIVE_TRADING", "").lower() == "true"
+        config = self.config()
+        config["live_allowed"] = live_allowed
+        return {
+            "trade_date": today,
+            "attempts": int(daily.get("attempts", "0")),
+            "auto_attempted": daily.get("auto_attempted", "0") == "1",
+            "max_shots": MAX_SHOTS_PER_DAY,
+            "last_status": daily.get("last_status", "Waiting"),
             "positions": self.open_positions(),
             "config": config,
         }
@@ -404,8 +642,6 @@ class AngelOne:
 class Sniper:
     def __init__(self, store):
         self.store = store
-        self.last_snapshot = None
-        self.last_auto_attempt = None
         self.api = None
         self.master = None
         self.master_loaded_at = None
@@ -596,12 +832,18 @@ class Sniper:
     def execute(self, manual=False):
         now = datetime.now(IST)
         trade_day = now.date().isoformat()
+        if manual and not ENTRY_TIME <= now.time() < EXIT_TIME:
+            self.store.set_status(
+                trade_day, "Manual shots are allowed only from 09:30:02 to 09:35 IST"
+            )
+            return False
         config = self.store.config()
         if not config["enabled"]:
             self.store.set_status(trade_day, "Sniper is disabled")
             return False
         if not self.store.reserve_shot(trade_day, auto=not manual):
-            self.store.set_status(trade_day, "Daily limit reached (2 shots)")
+            if not (not manual and self.store.has_auto_attempted(trade_day)):
+                self.store.set_status(trade_day, "Daily limit reached (2 shots)")
             return False
         try:
             api, instruments, raw = self.snapshot()
@@ -730,180 +972,3 @@ class Sniper:
             if order_id:
                 return str(order_id)
         raise RuntimeError(f"AngelOne did not accept the order: {response}")
-
-    def tick(self):
-        now = datetime.now(IST)
-        if now.weekday() < 5 and SCAN_START <= now.time() < SCAN_END:
-            slot = now.replace(second=0, microsecond=0)
-            if self.last_snapshot != slot:
-                self.last_snapshot = slot
-                try:
-                    self.capture_order_flow()
-                except Exception as exc:
-                    self.store.set_status(now.date().isoformat(), f"Signal collection error: {exc}")
-        if now.weekday() < 5 and ENTRY_TIME <= now.time() < EXIT_TIME:
-            today = now.date().isoformat()
-            if self.last_auto_attempt != today:
-                self.last_auto_attempt = today
-                self.execute()
-        if now.weekday() < 5 and now.time() >= EXIT_TIME and self.store.open_positions():
-            try:
-                remaining = self.exit_positions()
-                status = (
-                    "Open positions exited at cutoff"
-                    if not remaining
-                    else f"Exit pending broker confirmation for {len(remaining)} position(s)"
-                )
-                self.store.set_status(now.date().isoformat(), status)
-            except Exception as exc:
-                self.store.set_status(now.date().isoformat(), f"Exit failed: {exc}")
-
-
-def _json_response(handler, status, body, origin=None):
-    encoded = json.dumps(body).encode()
-    handler.send_response(status)
-    handler.send_header("Content-Type", "application/json")
-    handler.send_header("Content-Length", str(len(encoded)))
-    handler.send_header("Cache-Control", "no-store")
-    if origin:
-        handler.send_header("Access-Control-Allow-Origin", origin)
-        handler.send_header("Vary", "Origin")
-    handler.end_headers()
-    handler.wfile.write(encoded)
-
-
-def make_handler(store, sniper):
-    token = os.environ.get("SNIPER_TOKEN", "")
-    allowed_origins = {
-        item.strip()
-        for item in os.environ.get("DARK_POOL_ALLOWED_ORIGINS", "").split(",")
-        if item.strip()
-    }
-
-    class Handler(BaseHTTPRequestHandler):
-        def _origin(self):
-            origin = self.headers.get("Origin")
-            if origin and origin not in allowed_origins:
-                return None
-            return origin
-
-        def _authorized(self):
-            supplied = self.headers.get("Authorization", "")
-            return bool(token) and hmac.compare_digest(supplied, f"Bearer {token}")
-
-        def do_OPTIONS(self):
-            origin = self._origin()
-            if self.headers.get("Origin") and origin is None:
-                return _json_response(self, 403, {"error": "Origin not allowed"})
-            self.send_response(204)
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
-            if origin:
-                self.send_header("Access-Control-Allow-Origin", origin)
-                self.send_header("Vary", "Origin")
-            self.end_headers()
-
-        def do_GET(self):
-            path = urlparse(self.path).path
-            if path == "/healthz":
-                return _json_response(self, 200, {"status": "ok"})
-            if path != "/api/dark-pool/status":
-                return _json_response(self, 404, {"error": "Not found"})
-            origin = self._origin()
-            if self.headers.get("Origin") and origin is None:
-                return _json_response(self, 403, {"error": "Origin not allowed"})
-            if not self._authorized():
-                return _json_response(self, 401, {"error": "Unauthorized"}, origin)
-            now = datetime.now(IST)
-            target = now.replace(
-                hour=ENTRY_TIME.hour, minute=ENTRY_TIME.minute,
-                second=ENTRY_TIME.second, microsecond=0
-            )
-            if now >= target:
-                target += timedelta(days=1)
-            while target.weekday() >= 5:
-                target += timedelta(days=1)
-            return _json_response(
-                self,
-                200,
-                {**store.status(), "server_time": now.isoformat(),
-                 "entry_at": target.isoformat(), "exit_at": EXIT_TIME.isoformat()},
-                origin,
-            )
-
-        def do_POST(self):
-            origin = self._origin()
-            if self.headers.get("Origin") and origin is None:
-                return _json_response(self, 403, {"error": "Origin not allowed"})
-            if not self._authorized():
-                return _json_response(self, 401, {"error": "Unauthorized"}, origin)
-            path = urlparse(self.path).path
-            try:
-                length = int(self.headers.get("Content-Length", "0"))
-                if length < 0 or length > 4096:
-                    raise ValueError("Request body size is invalid")
-                payload = json.loads(self.rfile.read(length) or b"{}")
-                if not isinstance(payload, dict):
-                    raise ValueError("Request body must be a JSON object")
-                if path == "/api/dark-pool/config":
-                    requested_live = payload.get("live_armed", False)
-                    enabled = payload.get("enabled", False)
-                    if type(requested_live) is not bool or type(enabled) is not bool:
-                        raise ValueError("live_armed and enabled must be booleans")
-                    live_enabled = os.environ.get("DARK_POOL_LIVE_TRADING", "").lower() == "true"
-                    live_armed = requested_live and live_enabled
-                    store.update_config(
-                        payload.get("symbol", "AUTO"),
-                        payload.get("quantity"),
-                        payload.get("limit_price"),
-                        live_armed,
-                        enabled,
-                    )
-                    return _json_response(self, 200, store.status(), origin)
-                if path == "/api/dark-pool/fire":
-                    now = datetime.now(IST).time()
-                    if now < ENTRY_TIME or now >= EXIT_TIME:
-                        raise ValueError("Manual shots are allowed only from 09:30:02 to 09:35 IST")
-                    if not store.config()["enabled"]:
-                        raise ValueError("Enable the sniper before requesting a second shot")
-                    threading.Thread(target=sniper.execute, kwargs={"manual": True}, daemon=True).start()
-                    return _json_response(self, 202, {"status": "Second shot queued"}, origin)
-                return _json_response(self, 404, {"error": "Not found"}, origin)
-            except (ValueError, json.JSONDecodeError) as exc:
-                return _json_response(self, 400, {"error": str(exc)}, origin)
-            except Exception as exc:
-                return _json_response(self, 500, {"error": str(exc)}, origin)
-
-        def log_message(self, _format, *_args):
-            return
-
-    return Handler
-
-
-def run_worker(sniper):
-    while True:
-        try:
-            sniper.tick()
-        except Exception:
-            logging.exception("Dark Pool Sniper scheduler tick failed")
-        time.sleep(scheduler_delay(datetime.now(IST)))
-
-
-def main():
-    token = os.environ.get("SNIPER_TOKEN", "")
-    if len(token) < 32 or token.startswith("replace-"):
-        raise RuntimeError("Set SNIPER_TOKEN to a random value of at least 32 characters")
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    db_path = os.environ.get("DARK_POOL_DB_PATH", "/data/dark_pool.sqlite3")
-    store = Store(db_path)
-    sniper = Sniper(store)
-    threading.Thread(target=run_worker, args=(sniper,), daemon=True).start()
-    host = os.environ.get("DARK_POOL_HOST", "0.0.0.0")
-    port = int(os.environ.get("PORT", os.environ.get("DARK_POOL_PORT", "8080")))
-    server = ThreadingHTTPServer((host, port), make_handler(store, sniper))
-    print(f"Dark Pool Sniper listening on {host}:{port}", flush=True)
-    server.serve_forever()
-
-
-if __name__ == "__main__":
-    main()

@@ -1,15 +1,20 @@
+import json
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
+import sys
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from dark_pool_sniper_service import (
     IST,
     Sniper,
     Store,
+    VercelKVStore,
     choose_signal,
-    scheduler_delay,
+    in_cron_window,
     signal_for_index,
 )
 
@@ -33,17 +38,17 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(selected["symbol"], "BANKNIFTY")
         self.assertEqual(selected["direction"], "PE")
 
-    def test_worker_stays_active_only_during_weekday_market_window(self):
+    def test_cron_window_is_weekdays_0915_through_0935_ist(self):
         samples = (
-            (datetime(2026, 12, 21, 9, 14, 59, tzinfo=IST), 1.0),
-            (datetime(2026, 12, 21, 9, 15, 0, tzinfo=IST), 1.0),
-            (datetime(2026, 12, 21, 9, 34, 59, tzinfo=IST), 1.0),
-            (datetime(2026, 12, 21, 9, 35, 0, tzinfo=IST), 23 * 60 * 60 + 40 * 60),
-            (datetime(2026, 12, 26, 9, 20, 0, tzinfo=IST), 2 * 24 * 60 * 60 - 5 * 60),
+            (datetime(2026, 12, 21, 9, 14, 59, tzinfo=IST), False),
+            (datetime(2026, 12, 21, 9, 15, 0, tzinfo=IST), True),
+            (datetime(2026, 12, 21, 9, 35, 59, tzinfo=IST), True),
+            (datetime(2026, 12, 21, 9, 36, 0, tzinfo=IST), False),
+            (datetime(2026, 12, 26, 9, 20, 0, tzinfo=IST), False),
         )
         for now, expected in samples:
             with self.subTest(now=now):
-                self.assertEqual(scheduler_delay(now), expected)
+                self.assertEqual(in_cron_window(now), expected)
 
 
 class StoreTests(unittest.TestCase):
@@ -121,6 +126,39 @@ class StoreTests(unittest.TestCase):
 
         self.assertEqual(sniper.exit_positions(), [])
         self.assertEqual(fake_api.exit_order_calls, 1)
+
+
+class VercelKVTests(unittest.TestCase):
+    def test_vercel_crons_cover_only_the_requested_ist_window(self):
+        config_path = Path(__file__).parents[1] / "vercel.json"
+        crons = json.loads(config_path.read_text())["crons"]
+        self.assertEqual(
+            crons,
+            [
+                {"path": "/api/dark-pool/cron-scan", "schedule": "45-59 3 * * 1-5"},
+                {"path": "/api/dark-pool/cron-manage", "schedule": "0-5 4 * * 1-5"},
+            ],
+        )
+        self.assertEqual(len({cron["path"] for cron in crons}), len(crons))
+
+    def test_daily_shot_reservation_uses_atomic_kv_script(self):
+        response = Mock()
+        response.json.return_value = {"result": [1, 1, "1"]}
+        post = Mock(return_value=response)
+        with patch.dict(
+            "os.environ",
+            {
+                "KV_REST_API_URL": "https://kv.example.test",
+                "KV_REST_API_TOKEN": "test-token",
+            },
+        ), patch.dict(sys.modules, {"requests": SimpleNamespace(post=post)}):
+            store = VercelKVStore()
+            self.assertTrue(store.reserve_shot("2026-12-22", auto=True))
+
+        command = post.call_args.kwargs["json"]
+        self.assertEqual(command[0], "EVAL")
+        self.assertIn("HINCRBY", command[1])
+        self.assertEqual(command[3], "dark-pool:daily:2026-12-22")
 
 
 if __name__ == "__main__":

@@ -1,66 +1,58 @@
 # Dark Pool Sniper
 
-The dashboard widget connects to a separate always-on service. The service uses a
-persistent SQLite volume for daily shot limits, sampled market depth, and open
-positions. Run one service replica against the volume; multiple replicas are not
-supported.
+The dashboard API and scheduler run as Vercel Python Functions. Cron calls are
+configured in `vercel.json` using UTC and only schedule weekdays from 09:15
+through 09:35 IST. State, settings, sampled futures order flow, shot counts,
+and positions are stored in Vercel KV using its REST API.
 
-## Configure and run
+## Vercel setup
 
-1. Copy `.env.example` to `.env`, set the AngelOne credentials, a unique
-   `SNIPER_TOKEN`, and the exact dashboard origin in
-   `DARK_POOL_ALLOWED_ORIGINS`.
-2. Leave `DARK_POOL_LIVE_TRADING=false` until paper trades and order handling
-   have been validated. Set it to `true` only when live execution is intended.
-3. Run `docker compose up -d --build` on an always-on Docker host with persistent
-   storage. Put the service behind HTTPS; do not expose port 8080 directly to
-   the public internet.
-4. In the dashboard widget, enter the HTTPS service URL and API token, choose
-   AUTO or an index, quantity in lots, and the option limit price. Save with
-   "Enable scheduled shot" checked. Live execution additionally requires both
-   the server setting above and the widget's live-arm confirmation.
+1. Import the repository into Vercel and connect a Vercel KV database. Configure
+   the KV integration's `KV_REST_API_URL` and `KV_REST_API_TOKEN` environment
+   variables for Production.
+2. Set `API_KEY`, `CLIENT_ID`, `PIN`, `TOTP_SECRET`, and `SNIPER_TOKEN` in
+   Vercel's environment settings. Set `CRON_SECRET` to a random secret and
+   `DARK_POOL_ALLOWED_ORIGINS` to the exact dashboard origin. The dashboard's
+   token field must contain `SNIPER_TOKEN`.
+3. Keep `DARK_POOL_LIVE_TRADING=false` for paper trades. Live trading requires
+   setting it to `true` and arming live orders in the widget.
+4. Deploy on a Vercel plan that supports per-minute Cron Jobs (Pro or higher).
+   Vercel sends `Authorization: Bearer $CRON_SECRET` to the cron endpoint.
 
-The token remains only in the current page's password field and is not stored
-in browser storage. The service requires it for every endpoint and only permits
-browser origins listed in `DARK_POOL_ALLOWED_ORIGINS`.
+The widget's service URL should be the deployed Vercel origin. Its status,
+configuration, and manual-fire routes are `/api/dark-pool/status`,
+`/api/dark-pool/config`, and `/api/dark-pool/fire`. Scheduled routes are
+`/api/dark-pool/cron-scan` and `/api/dark-pool/cron-manage`.
 
-## Render deployment
+## Schedule and strategy
 
-Create a Render Blueprint from this repository and apply `render.yaml`. Set
-`API_KEY`, `CLIENT_ID`, `PIN`, `TOTP_SECRET`, and `DARK_POOL_ALLOWED_ORIGINS`
-in the Render service environment. Render generates `SNIPER_TOKEN`; copy its
-value into the dashboard widget. The blueprint provisions an always-on Starter
-web service in Singapore, a persistent disk at `/data`, and `/healthz` health
-checks. Keep one service instance because the SQLite store is single-writer.
+Vercel Cron uses UTC and minute-level schedules: `45-59 3 * * 1-5` samples
+weekdays 09:15–09:29 IST, and `0-5 4 * * 1-5` manages entries/exits from
+09:30–09:35 IST. The scheduled scan functions collect index-futures order-flow
+snapshots during the first 15 minutes. The 09:30 cron invocation waits until
+09:30:02 if it starts earlier, then evaluates the signal and attempts the
+automatic entry. The 09:35 invocation submits exits for open positions. Vercel
+Cron is not a seconds-precision scheduler and may delay delivery; 09:30:02 and
+09:35 are therefore best-effort execution times, not guaranteed broker
+timestamps.
 
-## Signal and schedule
+The score is
+`abs(gap_percent) * min(relative_volume, 3) * abs(order_flow_imbalance)`.
+Gap direction and order-flow direction must agree, and relative volume must be
+at least 1.0x its recent first-15-minute average. AUTO selects the highest
+scoring index among Nifty, BankNifty, and Sensex. Positive alignment buys the
+ATM call; negative alignment buys the ATM put at the nearest unexpired expiry.
+Quantity is configured in lots, the contract lot size comes from AngelOne's
+instrument master, and the configured limit price is used for entry.
 
-On weekdays, the scheduler sleeps outside 09:15–09:35 IST. During its active
-window it samples Nifty, BankNifty, and Sensex index-futures market depth
-during 09:15–09:29 IST. At 09:30:02 IST it compares the futures'
-opening gap to the previous daily close, their first-15-minute volume to the
-mean first-15-minute volume available in the prior 30 calendar days, and the
-sampled bid/ask quantity imbalance:
+Vercel KV's atomic Lua reservation enforces a maximum of two shot attempts per
+IST calendar day and one automatic attempt, even under concurrent cron calls.
+One additional attempt can be manually requested between 09:30:02 and 09:35.
+Live entry orders are checked at exit time; unfilled entry orders are cancelled
+before an exit is submitted. Exit orders remain tracked in KV until AngelOne
+confirms completion. Paper mode is the default and does not place broker orders.
 
-`score = abs(gap_percent) * min(relative_volume, 3) * abs(order_flow_imbalance)`
-
-A candidate is eligible only when gap and order-flow direction agree and
-relative volume is at least 1.0x its recent average. AUTO selects the eligible
-index with the highest score; positive alignment buys the ATM call and negative
-alignment buys the ATM put at the nearest unexpired option expiry. Quantity is
-entered in lots; the service gets the lot size from AngelOne's instrument master.
-The entered limit price is sent with the entry order.
-
-The scheduler makes one automatic attempt per day. The dashboard can request
-one additional shot between 09:30:02 and 09:35 IST. SQLite atomically enforces
-the two-shot daily maximum, including across service restarts. Open positions
-are sent an exit order at 09:35 IST; live entries are checked for fills and
-unfilled entry orders are cancelled before the exit is submitted. Exit orders
-remain tracked until AngelOne reports completion. Paper mode records simulated
-entries and exits without placing broker orders.
-
-This signal is a transparent baseline, not a validated trading strategy.
-AngelOne API availability, instrument metadata, order acceptance, and market
-holidays must be monitored. The process must remain running for timed exits;
-the persistent volume must remain attached. Live order execution is disabled
-unless both the environment gate and dashboard arm are enabled.
+This scoring rule is a transparent baseline, not a validated trading strategy.
+Vercel Cron delivery, market holidays, AngelOne API availability, and broker
+order acceptance must be monitored. Cron schedules do not account for exchange
+holidays.
