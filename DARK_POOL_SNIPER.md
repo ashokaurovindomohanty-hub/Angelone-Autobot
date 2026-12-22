@@ -10,16 +10,16 @@ and positions are stored in Vercel KV using its REST API.
 1. Import the repository into Vercel and connect a Vercel KV database. Configure
    the KV integration's `KV_REST_API_URL` and `KV_REST_API_TOKEN` environment
    variables for Production.
-2. Set `API_KEY`, `CLIENT_ID`, `PIN`, `TOTP_SECRET`, and `SNIPER_TOKEN` in
-   Vercel's environment settings. Set `CRON_SECRET` to a random secret and
-   `DARK_POOL_ALLOWED_ORIGINS` to the exact dashboard origin. The dashboard's
-   token field must contain `SNIPER_TOKEN`.
+2. Set `API_KEY`, `CLIENT_ID`, `PIN`, and `TOTP_SECRET` in Vercel's environment
+   settings. Set `CRON_SECRET` to a random secret and
+   `DARK_POOL_ALLOWED_ORIGINS` to the exact dashboard origin. Dashboard
+   settings use same-origin API routes and do not need a service URL or token.
 3. Keep `DARK_POOL_LIVE_TRADING=false` for paper trades. Live trading requires
    setting it to `true` and arming live orders in the widget.
 4. Deploy on a Vercel plan that supports per-minute Cron Jobs (Pro or higher).
    Vercel sends `Authorization: Bearer $CRON_SECRET` to the cron endpoint.
 
-The widget's service URL should be the deployed Vercel origin. Its status,
+The widget uses the deployed Vercel origin automatically. Its status,
 configuration, and manual-fire routes are `/api/dark-pool/status`,
 `/api/dark-pool/config`, and `/api/dark-pool/fire`. Scheduled routes are
 `/api/dark-pool/cron-scan` and `/api/dark-pool/cron-manage`.

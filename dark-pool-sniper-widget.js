@@ -21,8 +21,6 @@
     <div class="dps-note">Index-futures gap, 15-minute relative volume, and order-flow scoring • IST</div>
     <div class="dps-countdown" id="dps-countdown">--:--:--</div>
     <div class="dps-grid">
-      <label class="dps-field">Vercel URL<input id="dps-url" type="url" placeholder="https://your-project.vercel.app"></label>
-      <label class="dps-field">SNIPER_TOKEN<input id="dps-token" type="password" autocomplete="off"></label>
       <label class="dps-field">Index
         <select id="dps-symbol"><option>AUTO</option><option>NIFTY</option><option>BANKNIFTY</option><option>SENSEX</option></select>
       </label>
@@ -35,7 +33,7 @@
     </div>
     <button id="dps-save" style="background:#38bdf8;color:#07111d">SAVE SETTINGS</button>
     <button id="dps-fire" style="background:#fbbf24;color:#111">FIRE SECOND SHOT</button>
-    <div class="dps-status" id="dps-status">Configure the Vercel project URL and SNIPER_TOKEN to connect.</div>
+    <div class="dps-status" id="dps-status">Configure settings to enable the scheduled paper shot.</div>
     <div class="dps-note">Entry 09:30:02 • auto-exit 09:35 • maximum 2 shots/day. Live orders require server enablement.</div>
   `;
   const heading = document.querySelector("h1");
@@ -43,8 +41,6 @@
   else document.body.prepend(card);
 
   const byId = (id) => document.getElementById(id);
-  const urlInput = byId("dps-url");
-  const tokenInput = byId("dps-token");
   const statusBox = byId("dps-status");
   const countdown = byId("dps-countdown");
   let countdownTarget = null;
@@ -52,31 +48,10 @@
   let nextPoll = 0;
   let configLoaded = false;
 
-  urlInput.value = sessionStorage.getItem("dps-url") || "";
-  urlInput.addEventListener("change", () => {
-    configLoaded = false;
-    nextPoll = 0;
-  });
-
-  function serviceUrl(path) {
-    const base = urlInput.value.trim().replace(/\/+$/, "");
-    if (!base) throw new Error("Enter the always-on service URL.");
-    const parsed = new URL(base);
-    if (
-      parsed.protocol !== "https:" &&
-      parsed.hostname !== "localhost" &&
-      parsed.hostname !== "127.0.0.1"
-    ) {
-      throw new Error("Use HTTPS for the service URL.");
-    }
-    return `${base}${path}`;
-  }
-
   async function request(path, options = {}) {
-    const response = await fetch(serviceUrl(path), {
+    const response = await fetch(path, {
       ...options,
       headers: {
-        Authorization: `Bearer ${tokenInput.value.trim()}`,
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...options.headers,
       },
@@ -91,7 +66,6 @@
   }
 
   async function refresh() {
-    if (!urlInput.value.trim() || !tokenInput.value.trim()) return;
     nextPoll = Date.now() + 3000;
     try {
       const state = await request("/api/dark-pool/status");
@@ -127,7 +101,6 @@
         byId("dps-live").checked = false;
         return;
       }
-      sessionStorage.setItem("dps-url", urlInput.value.trim());
       const state = await request("/api/dark-pool/config", {
         method: "POST",
         body: JSON.stringify({

@@ -30,18 +30,26 @@ def send_json(handler, status, body, origin=None):
     handler.wfile.write(encoded)
 
 
-def _authorized(handler, environment_key):
-    secret = os.environ.get(environment_key, "")
-    supplied = handler.headers.get("Authorization", "")
-    return (
-        len(secret) >= 32
-        and not secret.startswith("replace-")
-        and hmac.compare_digest(supplied, f"Bearer {secret}")
-    )
+def _origin_allowed(handler, require_origin=False):
+    origin = handler.headers.get("Origin")
+    if not origin:
+        return not require_origin
+    allowed = {
+        item.strip().rstrip("/")
+        for item in os.environ.get("DARK_POOL_ALLOWED_ORIGINS", "").split(",")
+        if item.strip()
+    }
+    return origin.rstrip("/") in allowed
 
 
 def handle_cron(handler, mode):
-    if not _authorized(handler, "CRON_SECRET"):
+    cron_secret = os.environ.get("CRON_SECRET", "")
+    if (
+        len(cron_secret) < 32
+        or not hmac.compare_digest(
+            handler.headers.get("Authorization", ""), f"Bearer {cron_secret}"
+        )
+    ):
         return send_json(handler, 401, {"error": "Unauthorized"})
     now = datetime.now(IST)
     if not in_cron_window(now):
@@ -87,19 +95,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def _origin(self):
         origin = self.headers.get("Origin")
-        allowed = {
-            item.strip()
-            for item in os.environ.get("DARK_POOL_ALLOWED_ORIGINS", "").split(",")
-            if item.strip()
-        }
-        return None if origin and origin not in allowed else origin
-
-    def _dashboard_authorized(self):
-        return _authorized(self, "SNIPER_TOKEN")
+        return origin
 
     def do_OPTIONS(self):
         origin = self._origin()
-        if self.headers.get("Origin") and origin is None:
+        if not _origin_allowed(self, require_origin=True):
             return send_json(self, 403, {"error": "Origin not allowed"})
         self.send_response(204)
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -111,10 +111,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         origin = self._origin()
-        if self.headers.get("Origin") and origin is None:
+        if not _origin_allowed(self):
             return send_json(self, 403, {"error": "Origin not allowed"})
-        if not self._dashboard_authorized():
-            return send_json(self, 401, {"error": "Unauthorized"}, origin)
         store = VercelKVStore()
         if self.endpoint == "status":
             now = datetime.now(IST)
@@ -143,10 +141,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         origin = self._origin()
-        if self.headers.get("Origin") and origin is None:
+        if not _origin_allowed(self, require_origin=True):
             return send_json(self, 403, {"error": "Origin not allowed"})
-        if not self._dashboard_authorized():
-            return send_json(self, 401, {"error": "Unauthorized"}, origin)
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if length < 0 or length > 4096:

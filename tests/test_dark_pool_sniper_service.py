@@ -8,6 +8,7 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from api.dark_pool_common import _origin_allowed
 from dark_pool_sniper_service import (
     IST,
     Sniper,
@@ -159,6 +160,28 @@ class VercelKVTests(unittest.TestCase):
         self.assertEqual(command[0], "EVAL")
         self.assertIn("HINCRBY", command[1])
         self.assertEqual(command[3], "dark-pool:daily:2026-12-22")
+
+
+class DashboardTests(unittest.TestCase):
+    def test_widget_uses_same_origin_without_service_url_or_token_inputs(self):
+        widget = (Path(__file__).parents[1] / "dark-pool-sniper-widget.js").read_text()
+        self.assertNotIn('id="dps-url"', widget)
+        self.assertNotIn('id="dps-token"', widget)
+        self.assertIn('fetch(path', widget)
+        self.assertIn('"/api/dark-pool/config"', widget)
+
+    def test_dashboard_writes_require_an_allowed_same_origin(self):
+        allowed_origin = "https://dashboard.example.test"
+        request = SimpleNamespace(headers={"Origin": allowed_origin})
+        with patch.dict(
+            "os.environ",
+            {"DARK_POOL_ALLOWED_ORIGINS": allowed_origin},
+        ):
+            self.assertTrue(_origin_allowed(request, require_origin=True))
+            request.headers["Origin"] = "https://attacker.example.test"
+            self.assertFalse(_origin_allowed(request, require_origin=True))
+            request.headers.pop("Origin")
+            self.assertFalse(_origin_allowed(request, require_origin=True))
 
 
 if __name__ == "__main__":
