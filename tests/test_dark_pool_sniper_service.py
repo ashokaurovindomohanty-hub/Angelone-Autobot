@@ -1,0 +1,107 @@
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from dark_pool_sniper_service import Sniper, Store, choose_signal, signal_for_index
+
+
+class SignalTests(unittest.TestCase):
+    def test_gap_and_order_flow_must_align(self):
+        signal = signal_for_index(0.5, 1.4, 0.25)
+        self.assertEqual(signal["direction"], "CE")
+        self.assertGreater(signal["score"], 0)
+        self.assertIsNone(signal_for_index(0.5, 1.4, -0.25))
+        self.assertIsNone(signal_for_index(0.5, 0.9, 0.25))
+
+    def test_highest_scoring_index_wins(self):
+        selected = choose_signal(
+            {
+                "NIFTY": signal_for_index(0.2, 1.2, 0.1),
+                "BANKNIFTY": signal_for_index(-0.4, 1.5, -0.2),
+                "SENSEX": None,
+            }
+        )
+        self.assertEqual(selected["symbol"], "BANKNIFTY")
+        self.assertEqual(selected["direction"], "PE")
+
+
+class StoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.store = Store(str(Path(self.temp_dir.name) / "sniper.sqlite3"))
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_daily_limit_and_single_automatic_shot_are_durable(self):
+        day = "2026-12-22"
+        self.assertTrue(self.store.reserve_shot(day, auto=True))
+        self.assertFalse(self.store.reserve_shot(day, auto=True))
+        self.assertTrue(self.store.reserve_shot(day))
+        self.assertFalse(self.store.reserve_shot(day))
+        restarted_store = Store(self.store.path)
+        self.assertFalse(restarted_store.reserve_shot(day))
+        self.assertEqual(self.store.status()["max_shots"], 2)
+
+    def test_concurrent_reservations_cannot_exceed_daily_limit(self):
+        day = "2026-12-23"
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(lambda _: self.store.reserve_shot(day), range(8)))
+        self.assertEqual(sum(results), 2)
+
+    def test_configuration_is_disabled_and_paper_by_default(self):
+        config = self.store.config()
+        self.assertEqual(config["enabled"], 0)
+        self.assertEqual(config["live_armed"], 0)
+        self.store.update_config("NIFTY", 2, 125.5, False, True)
+        self.assertEqual(self.store.config()["symbol"], "NIFTY")
+        self.assertEqual(self.store.config()["enabled"], 1)
+
+    def test_live_exit_remains_tracked_until_broker_confirms_fill(self):
+        class FakeAngelOne:
+            order_book_calls = 0
+            exit_order_calls = 0
+
+            def order_book(self):
+                self.order_book_calls += 1
+                orders = [
+                    {"orderid": "entry-1", "orderstatus": "complete", "filledshares": "25"}
+                ]
+                if self.order_book_calls > 1:
+                    orders.append(
+                        {"orderid": "exit-1", "orderstatus": "complete", "filledshares": "25"}
+                    )
+                return orders
+
+            def place_exit_order(self, _position):
+                self.exit_order_calls += 1
+                return {"status": True, "data": {"orderid": "exit-1"}}
+
+        day = "2026-12-22"
+        self.store.add_position(
+            day,
+            {"symbol": "NIFTY"},
+            {
+                "symbol": "NIFTY22DEC26CE",
+                "token": "123",
+                "exchange": "NFO",
+            },
+            25,
+            "LIVE",
+            "entry-1",
+        )
+        sniper = Sniper(self.store)
+        fake_api = FakeAngelOne()
+        sniper.api = fake_api
+
+        pending = sniper.exit_positions()
+        self.assertEqual(pending[0]["status"], "EXIT_PENDING")
+        self.assertEqual(fake_api.exit_order_calls, 1)
+
+        self.assertEqual(sniper.exit_positions(), [])
+        self.assertEqual(fake_api.exit_order_calls, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

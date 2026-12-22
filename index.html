@@ -1,47 +1,163 @@
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#070b1a;color:#fff;font-family:system-ui;text-align:center;padding:15px}h1{text-shadow:0 0 15px #a855f7}.card{background:linear-gradient(135deg,#6a11cb,#2575fc);border-radius:20px;padding:18px;margin:12px;box-shadow:0 0 25px #6a11cb88}.price{font-size:32px;color:#00ffcc;text-shadow:0 0 12px #00ffcc;font-weight:bold}button{padding:12px 22px;border-radius:30px;border:none;font-weight:bold;margin:6px}.on{background:#00ff88;box-shadow:0 0 15px #00ff88}.off{background:#ff3b5c;box-shadow:0 0 15px #ff3b5c}input{padding:10px;border-radius:10px;border:none;width:110px;text-align:center;margin:5px}.hold{font-size:14px;text-align:left;background:#0f1430;padding:10px;border-radius:12px;margin-top:10px}</style></head><body>
-<h1>✨ ANGELONE-AUTOBOT ✨</h1>
-<div class="card" id="pnl-graph">
-  <div style="font-weight:700;margin-bottom:8px">Holding Graph — Net P&L</div>
-  <div style="height:220px">
-    <canvas id="pnlChart"></canvas>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AngelOne Autobot</title>
+  <style>
+    body{background:#070b1a;color:#fff;font-family:system-ui;text-align:center;padding:15px}
+    h1{text-shadow:0 0 15px #a855f7}
+    .card{background:linear-gradient(135deg,#6a11cb,#2575fc);border-radius:20px;padding:18px;margin:12px;box-shadow:0 0 25px #6a11cb88}
+    .price{font-size:32px;color:#00ffcc;text-shadow:0 0 12px #00ffcc;font-weight:bold}
+    button{padding:12px 22px;border-radius:30px;border:none;font-weight:bold;margin:6px;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .on{background:#00ff88;box-shadow:0 0 15px #00ff88}
+    .off{background:#ff3b5c;box-shadow:0 0 15px #ff3b5c}
+    input{padding:10px;border-radius:10px;border:none;width:110px;text-align:center;margin:5px}
+    .hold{font-size:14px;text-align:left;background:#0f1430;padding:10px;border-radius:12px;margin-top:10px}
+    textarea{padding:10px;border-radius:10px;width:min(90%,420px);min-height:70px}
+  </style>
+</head>
+<body>
+  <h1>✨ ANGELONE-AUTOBOT ✨</h1>
+  <div class="card" id="pnl-graph">
+    <div style="font-weight:700;margin-bottom:8px">Holding Graph — Net P&amp;L</div>
+    <div style="height:220px"><canvas id="pnlChart"></canvas></div>
+    <div id="pnl-stats" style="margin-top:8px;font-size:13px;opacity:0.8">Loading...</div>
   </div>
-  <div id="pnl-stats" style="margin-top:8px;font-size:13px;opacity:0.8">Loading...</div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<div class="card">BUY <input id="buy" value="2500"> SELL <input id="sell" value="2550"> QTY <input id="qty" value="1" style="width:60px"><br><br><button id="t" class="off" onclick="toggle()">AUTO TRADE: OFF</button></div>
-<div class="card"><b style="color:#00ff88">MANUAL TRADE</b><br>QTY <input id="mQty" value="1" style="width:60px"> PRICE <input id="mPrice" value="" placeholder="LTP" style="width:80px"> <button style="background:#00ff88;color:#000" onclick="trade('BUY')">BUY NOW</button><button style="background:#ff5c5c;color:#fff" onclick="trade('SELL')">SELL NOW</button></div>
-<div class="card" id="holdings">Loading holdings...</div><div class="card" id="forecast">Loading forecast...</div>
-<div class="card" id="alerts">Loading alerts...</div>
-<div class="card" id="reliance">Loading Reliance...</div>
-<div class="card"><b>JOURNAL</b><br><textarea id="note" placeholder="Today's note..."></textarea><button onclick="save()">Save</button><div id="jout"></div></div>
-<script>
-let on=false;function toggle(){on=!on;let b=document.getElementById('t');b.textContent=on?'AUTO TRADE: ON':'AUTO TRADE: OFF';b.className=on?'on':'off';fetch('/api/toggle?on='+on+'&buy='+buy.value+'&sell='+sell.value+'&qty='+qty.value).then(r=>r.json()).then(d=>console.log(d))}
-function trade(s){let q=document.getElementById('mQty').value;let p=document.getElementById('mPrice').value||(s=='BUY'?buy.value:sell.value);fetch('/api/order?side='+s+'&price='+p+'&qty='+q).then(r=>r.json()).then(d=>alert(JSON.stringify(d)))}
-async function loadPnlGraph(){
-  let r = await fetch('/api/holdings');
-  let j = await r.json();
-  let data = j.data || [];
-  let labels = data.map(d=>d.tradingsymbol);
-  let pnl = data.map(d=>parseFloat(d.profitandloss));
-  let total = pnl.reduce((a,b)=>a+b,0);
-  document.getElementById('pnl-stats').innerHTML = `Net P&L: <span style="color:${total>=0?'#00e676':'#ff5252'}">₹${total.toFixed(2)}</span>`;
-  new Chart(document.getElementById('pnlChart'),{
-    type:'bar',
-    data:{
-      labels:labels,
-      datasets:[{
-        label:'P&L ₹',
-        data:pnl,
-        backgroundColor:pnl.map(v=>v>=0?'#00e676':'#ff5252')
-      }]
-    },
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
-  });
-}
-async function refresh(){try{let r=await fetch('/api/debug');let j=await r.json();if(j.ltp) document.getElementById('ltp').textContent='₹ '+j.ltp}catch(e){}}
-async function holdings(){try{let r=await fetch('/api/holdings');let j=await r.json();let h=j.data||[];let html='<b>LIVE HOLDINGS</b><br>';let total=0;h.forEach(s=>{total+=s.profitandloss;html+=`<div class=hold>${s.tradingsymbol}: ${s.quantity} @ ₹${s.averageprice} → LTP ₹${s.ltp} | P&L <span style="color:${s.profitandloss>=0?'#00ff88':'#ff5c5c'}">₹${s.profitandloss} (${s.pnlpercentage}%)</span></div>`});html+=`<b>Total P&L: ₹${total}</b>`;document.getElementById('holdings').innerHTML=html;document.getElementById('pnl-stats').textContent='P&L: ₹ '+total}catch(e){document.getElementById('holdings').textContent='Holdings error'}}
-async function forecast(){try{let r=await fetch("/api/forecast");let j=await r.json();let h=j.forecast||[];let html="<b>NEURO FORECAST • QUANTUM LEVELS</b><br>";h.forEach(f=>{html+=`<div class=hold>${f.symbol}: LTP ₹${f.ltp} → Pred ₹${f.pred} | Buy ₹${f.buy} | Sell ₹${f.sell}</div>`});document.getElementById("forecast").innerHTML=html}catch(e){}} setInterval(refresh,3000);setInterval(holdings,5000);
-async function alerts(){try{let r=await fetch("/api/alert");let j=await r.json();let h=j.alerts||[];let html="<b>P&L ALERTS</b><br>";(j.alerts||[]).forEach(a=>{html+=`<div class=hold>${a.alert} ${a.symbol}: ₹${a.pnl}</div>`});document.getElementById("alerts").innerHTML=html}catch(e){}} setInterval(forecast,5000);setInterval(alerts,5000);refresh();holdings();forecast();
-async function reliance(){try{let r=await fetch("/api/reliance");let j=await r.json();document.getElementById("reliance").innerHTML=`<b>RELIANCE WATCH</b><br>LTP ₹${j.ltp} | Your ₹8000 = ${j.ready} shares`;}catch(e){}} alerts();reliance();
-async function save(){let v=document.getElementById("note").value;let r=await fetch("/api/journal",{method:"POST",body:v});let j=await r.json();document.getElementById("jout").innerText="Saved: "+j.saved;}setInterval(reliance,5000);;refresh();holdings();forecast();
-</script></body></html>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <div class="card">
+    BUY <input id="buy" value="2500"> SELL <input id="sell" value="2550">
+    QTY <input id="qty" value="1" style="width:60px"><br><br>
+    <button id="t" class="off" onclick="toggle()">AUTO TRADE: OFF</button>
+  </div>
+  <div class="card">
+    <b style="color:#00ff88">MANUAL TRADE</b><br>
+    QTY <input id="mQty" value="1" style="width:60px">
+    PRICE <input id="mPrice" value="" placeholder="LTP" style="width:80px">
+    <button style="background:#00ff88;color:#000" onclick="trade('BUY')">BUY NOW</button>
+    <button style="background:#ff5c5c;color:#fff" onclick="trade('SELL')">SELL NOW</button>
+  </div>
+  <div class="card" id="holdings">Loading holdings...</div>
+  <div class="card" id="forecast">Loading forecast...</div>
+  <div class="card" id="alerts">Loading alerts...</div>
+  <div class="card" id="reliance">Loading Reliance...</div>
+  <div class="card">
+    <b>JOURNAL</b><br>
+    <textarea id="note" placeholder="Today's note..."></textarea>
+    <button onclick="save()">Save</button>
+    <div id="jout"></div>
+  </div>
+  <script>
+    let on = false;
+    function toggle() {
+      on = !on;
+      const button = document.getElementById("t");
+      button.textContent = on ? "AUTO TRADE: ON" : "AUTO TRADE: OFF";
+      button.className = on ? "on" : "off";
+      fetch("/api/toggle?on=" + on + "&buy=" + buy.value + "&sell=" + sell.value + "&qty=" + qty.value)
+        .then(response => response.json()).then(data => console.log(data));
+    }
+    function trade(side) {
+      const quantity = document.getElementById("mQty").value;
+      const price = document.getElementById("mPrice").value || (side === "BUY" ? buy.value : sell.value);
+      fetch("/api/order?side=" + side + "&price=" + price + "&qty=" + quantity)
+        .then(response => response.json()).then(data => alert(JSON.stringify(data)));
+    }
+    async function loadPnlGraph() {
+      const response = await fetch("/api/holdings");
+      const json = await response.json();
+      const data = json.data || [];
+      const labels = data.map(item => item.tradingsymbol);
+      const pnl = data.map(item => parseFloat(item.profitandloss));
+      const total = pnl.reduce((sum, value) => sum + value, 0);
+      document.getElementById("pnl-stats").innerHTML =
+        `Net P&amp;L: <span style="color:${total >= 0 ? "#00e676" : "#ff5252"}">₹${total.toFixed(2)}</span>`;
+      new Chart(document.getElementById("pnlChart"), {
+        type: "bar",
+        data: { labels, datasets: [{ label: "P&amp;L ₹", data: pnl,
+          backgroundColor: pnl.map(value => value >= 0 ? "#00e676" : "#ff5252") }] },
+        options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } } }
+      });
+    }
+    async function refresh() {
+      try {
+        const response = await fetch("/api/debug");
+        const json = await response.json();
+        if (json.ltp && document.getElementById("ltp")) {
+          document.getElementById("ltp").textContent = "₹ " + json.ltp;
+        }
+      } catch (_) {}
+    }
+    async function holdings() {
+      try {
+        const response = await fetch("/api/holdings");
+        const json = await response.json();
+        const list = json.data || [];
+        let total = 0;
+        let html = "<b>LIVE HOLDINGS</b><br>";
+        list.forEach(item => {
+          total += Number(item.profitandloss) || 0;
+          html += `<div class="hold">${item.tradingsymbol}: ${item.quantity} @ ₹${item.averageprice} → LTP ₹${item.ltp} | P&amp;L <span style="color:${item.profitandloss >= 0 ? "#00ff88" : "#ff5c5c"}">₹${item.profitandloss} (${item.pnlpercentage}%)</span></div>`;
+        });
+        html += `<b>Total P&amp;L: ₹${total}</b>`;
+        document.getElementById("holdings").innerHTML = html;
+        document.getElementById("pnl-stats").textContent = "P&L: ₹ " + total;
+      } catch (_) {
+        document.getElementById("holdings").textContent = "Holdings error";
+      }
+    }
+    async function forecast() {
+      try {
+        const response = await fetch("/api/forecast");
+        const json = await response.json();
+        const items = json.forecast || [];
+        let html = "<b>NEURO FORECAST • QUANTUM LEVELS</b><br>";
+        items.forEach(item => {
+          html += `<div class="hold">${item.symbol}: LTP ₹${item.ltp} → Pred ₹${item.pred} | Buy ₹${item.buy} | Sell ₹${item.sell}</div>`;
+        });
+        document.getElementById("forecast").innerHTML = html;
+      } catch (_) {}
+    }
+    async function alerts() {
+      try {
+        const response = await fetch("/api/alert");
+        const json = await response.json();
+        let html = "<b>P&amp;L ALERTS</b><br>";
+        (json.alerts || []).forEach(item => {
+          html += `<div class="hold">${item.alert} ${item.symbol}: ₹${item.pnl}</div>`;
+        });
+        document.getElementById("alerts").innerHTML = html;
+      } catch (_) {}
+    }
+    async function reliance() {
+      try {
+        const response = await fetch("/api/reliance");
+        const json = await response.json();
+        document.getElementById("reliance").innerHTML =
+          `<b>RELIANCE WATCH</b><br>LTP ₹${json.ltp} | Your ₹8000 = ${json.ready} shares`;
+      } catch (_) {}
+    }
+    async function save() {
+      const response = await fetch("/api/journal", {
+        method: "POST",
+        body: document.getElementById("note").value
+      });
+      const json = await response.json();
+      document.getElementById("jout").innerText = "Saved: " + json.saved;
+    }
+    setInterval(refresh, 3000);
+    setInterval(holdings, 5000);
+    setInterval(forecast, 5000);
+    setInterval(alerts, 5000);
+    setInterval(reliance, 5000);
+    refresh();
+    holdings();
+    forecast();
+    alerts();
+    reliance();
+  </script>
+  <script src="/dark-pool-sniper-widget.js"></script>
+</body>
+</html>
