@@ -12,18 +12,7 @@ class handler(BaseHTTPRequestHandler):
   try:
    import pyotp
    from SmartApi import SmartConnect
-   obj = SmartConnect(api_key=os.getenv("API_KEY"))
-# patch AngelOne timeout 7s->20s
-try:
-    import SmartApi.smartConnect as sc
-    _orig_post = sc.requests.post
-    def _patched_post(*args, **kwargs):
-        kwargs['timeout'] = 20
-        return _orig_post(*args, **kwargs)
-    sc.requests.post = _patched_post
-except: pass
-
-   obj._timeout = 20
+   obj=SmartConnect(api_key=os.getenv("API_KEY"))
    totp=pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
    obj.generateSession(os.getenv("CLIENT_ID"),os.getenv("PIN"),totp)
    data=obj.holding().get('data') or []
