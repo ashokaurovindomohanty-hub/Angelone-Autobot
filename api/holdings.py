@@ -33,12 +33,6 @@ for attempt in range(3):
         self.send_header('Content-type','application/json')
         self.end_headers()
         self.wfile.write(b'{"holdings":[],"error":"AngelOne timeout - retrying","status":"retry"}')
-except Exception as e:
-    self.send_response(200)
-    self.send_header('Content-type','application/json')
-    self.end_headers()
-    self.wfile.write(f'{{"holdings":[],"error":"{str(e)[:100]}"}}'.encode())
-    return
         return
         break
     except Exception as e:
