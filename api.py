@@ -2,6 +2,7 @@ import os, pyotp
 from SmartApi import SmartConnect
 def connect():
     obj = SmartConnect(api_key=os.getenv("API_KEY"))
+    obj._timeout = 20
     totp = pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
     data = obj.generateSession(os.getenv("CLIENT_ID"), os.getenv("PIN"), totp)
     return obj, data

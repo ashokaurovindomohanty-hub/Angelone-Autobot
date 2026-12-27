@@ -1,5 +1,6 @@
 from http.server import BaseHTTPRequestHandler
 import json,os,traceback
+import time
 import os as _os
 _orig=_os.makedirs
 _os.makedirs=lambda *a,**k: None
@@ -11,8 +12,17 @@ class handler(BaseHTTPRequestHandler):
    import pyotp
    from SmartApi import SmartConnect
    obj=SmartConnect(api_key=os.getenv("API_KEY"))
+   obj._timeout = 20
    totp=pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
-   obj.generateSession(os.getenv("CLIENT_ID"),os.getenv("PIN"),totp)
+for attempt in range(3):
+    try:
+        data = obj.generateSession(clientcode, password, totp)
+        break
+    except Exception as e:
+        if "timed out" in str(e).lower() and attempt < 2:
+            time.sleep(2)
+            continue
+        raise
    data=obj.holding()
    self.send_response(200)
    self.send_header('Content-type','application/json')

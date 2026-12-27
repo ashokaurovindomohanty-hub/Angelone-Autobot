@@ -11,6 +11,7 @@ class handler(BaseHTTPRequestHandler):
    import pyotp
    from SmartApi import SmartConnect
    obj=SmartConnect(api_key=os.getenv("API_KEY"))
+   obj._timeout = 20
    totp=pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
    obj.generateSession(os.getenv("CLIENT_ID"),os.getenv("PIN"),totp)
    data=obj.ltpData("NSE","RELIANCE-EQ","2885")
