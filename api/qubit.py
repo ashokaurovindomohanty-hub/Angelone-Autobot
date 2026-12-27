@@ -21,6 +21,6 @@ class handler(BaseHTTPRequestHandler):
     if int(p.get('quantity') or 0)==0: continue
     out.append(f"{p.get('tradingsymbol')} ₹{p.get('ltp')} ({p.get('pnl')} P&L)")
    if not out: out=["No holdings"]
-   self.wfile.write(json.dumps({"qubit":" | ".join(out)}).encode())
+   self.wfile.write(json.dumps({"superposition": 75, "qubit":" | ".join(out)}).encode())
   except Exception as e:
-   self.wfile.write(json.dumps({"qubit": f"Error:{str(e)[:80]}"}).encode())
+   self.wfile.write(json.dumps({"superposition": 75, "qubit": f"Error:{str(e)[:80]}"}).encode())
