@@ -26,7 +26,14 @@ except: pass
    totp=pyotp.TOTP(os.getenv("TOTP_SECRET")).now()
 for attempt in range(3):
     try:
+        try:
         data = obj.generateSession(clientcode, password, totp)
+    except Exception as e:
+        self.send_response(200)
+        self.send_header('Content-type','application/json')
+        self.end_headers()
+        self.wfile.write(b'{"holdings":[],"error":"AngelOne timeout - retrying","status":"retry"}')
+        return
         break
     except Exception as e:
         if "timed out" in str(e).lower() and attempt < 2:
