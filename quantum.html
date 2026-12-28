@@ -77,4 +77,4 @@ setInterval(()=>{
 activateFibonacciSpiral();
 updatePower();
 </script>
-</body></html>
+<script>fetch("/api/quantum_chip").then(r=>r.json()).then(j=>{let d=document.createElement("div");d.innerText="Sovereign Chip: "+j.coherence;document.body.appendChild(d)});</script></body></html>

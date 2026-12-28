@@ -6,3 +6,4 @@ class handler(BaseHTTPRequestHandler):
         self.send_header('Content-type','application/json')
         self.end_headers()
         self.wfile.write(json.dumps({"chip":"sovereign","status":"simulated","coherence":"128-qubit"}).encode())
+# telemetry endpoint ready
