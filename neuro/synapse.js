@@ -1,3 +1,4 @@
+import { fibonacciLevels } from './fibonacci.js';
 import { getMemory, learn, power } from '../core/brain.js';
 import { saveToVault } from '../memory/vault.js';
 const ideas = [
