@@ -12,10 +12,11 @@ let synapseWeight = 0.5;
 export function activateFibonacciSpiral(){
   let signal = 0.65; // simulated signal
   synapseWeight = updateWeight(signal, synapseWeight);
-  
-  if(!fireThreshold(signal)) return; // only fire if >=0.63
-  linkMemory('synapse-28');
-  autoSaveSynapse('synapse-28', { signal, weight: synapseWeight });
+  const canFire = fireThreshold(signal); // check but don't block
+  if(canFire){
+    linkMemory('synapse-28');
+    autoSaveSynapse('synapse-28', { signal, weight: synapseWeight });
+  }
   decaySignal(signal);
   const dome = document.getElementById('synapse-dome');
   const bar = document.getElementById('synapseBar');
