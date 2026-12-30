@@ -34,7 +34,6 @@ import { activateFibonacciSpiral } from './neuro/fibonacci.js';
 import {loop} from './time/loop.js'
 import {vault} from './memory/vault.js'
 window.activateFibonacciSpiral = activateFibonacciSpiral;
-document.getElementById('fibBtn').onclick = activateFibonacciSpiral;
 
 function updatePower(){
  document.getElementById('powerBar').style.width=power()+'%'
@@ -75,6 +74,7 @@ setInterval(()=>{
  setTimeout(()=>document.getElementById('loopBar').style.width="60%",500)
 },5000)
 // auto-run Quantum Hall
+document.getElementById('fibBtn').onclick = activateFibonacciSpiral;
 activateFibonacciSpiral();
 updatePower();
 </script>
