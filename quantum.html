@@ -72,7 +72,7 @@ setInterval(()=>{
  document.getElementById('loopLog').innerText = "LOOP → Saved at " + state.time
  document.getElementById('loopBar').style.width = "100%"
  setTimeout(()=>document.getElementById('loopBar').style.width="60%",500)
-},5000)
+},30000)
 // auto-run Quantum Hall
 document.getElementById('fibBtn').onclick = activateFibonacciSpiral;
 activateFibonacciSpiral();
