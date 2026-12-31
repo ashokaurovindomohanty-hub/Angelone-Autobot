@@ -12,3 +12,22 @@ function train(){
 }
 </script>
 </div>
+<div id="report-badge" style="font-size:11px;color:#38bdf8;border:1px solid #38bdf8;padding:4px 8px;border-radius:6px;display:inline-block;margin:10px auto;text-align:center">Report: loading...</div>
+<script>
+fetch('../../data/daily_report.json').then(r=>r.json()).then(d=>{
+  document.getElementById('report-badge').innerText = `Report: ${d.date} @ ${d.generatedAt}`
+}).catch(()=>{ document.getElementById('report-badge').innerText = "Report: not found"})
+</script>
+<div id="pnlAlertBox" style="font-size:11px;color:#38bdf8;border:1px solid #38bdf8;padding:4px 8px;border-radius:6px;display:inline-block;margin:10px auto;text-align:center">Checking P&L alert...</div>
+<script>
+async function loadPnlAlert(){
+  try{
+    const r = await fetch('/api/pnlAlert?threshold=-5000')
+    const j = await r.json()
+    document.getElementById('pnlAlertBox').innerHTML = `${j.triggered ? '🔴' : '🟢'} ${j.message}<br><small>Expires: ${j.expires}</small>`
+  }catch(e){
+    document.getElementById('pnlAlertBox').textContent = 'Alert offline'
+  }
+}
+loadPnlAlert()
+</script>
