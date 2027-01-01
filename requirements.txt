@@ -3,3 +3,5 @@ pyotp
 logzero
 requests
 websocket-client
+fastapi
+uvicorn
