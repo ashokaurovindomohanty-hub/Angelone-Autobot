@@ -78,4 +78,4 @@ document.getElementById('fibBtn').onclick = activateFibonacciSpiral;
 activateFibonacciSpiral();
 updatePower();
 </script>
-<script>fetch("/api/quantum_chip").then(r=>r.json()).then(j=>{let d=document.createElement("div");d.innerText="Sovereign Chip: "+j.coherence;document.body.appendChild(d)});</script></body></html>
+<script>fetch("/api/quantum_chip").then(r=>r.json()).then(j=>{let d=document.createElement("div");d.innerText="Sovereign Chip: "+j.coherence;document.body.appendChild(d)});</script><audio id="heal" loop src="healing.mp3"></audio><button onclick="document.getElementById('heal').play()" style="position:fixed;bottom:20px;right:20px;padding:10px 16px;border-radius:20px;background:rgba(255,255,255,0.2);backdrop-filter:blur(6px);color:#fff;border:1px solid #fff">🔊 Play Healing</button></body></html>
